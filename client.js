@@ -460,7 +460,9 @@ window.__ModuleLoader__.load({
         const onStrength = (v) => setStrengthState(v);
         const onColors = (c) => setColorsState({ ...c });
         materialListeners.add(onMaterial); glassListeners.add(onGlass); strengthListeners.add(onStrength); colorListeners.add(onColors);
-        materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors);
+        return () => { /* 清理必须放在返回函数里：直接写在这里会刚订阅就取消，导致 chip / 滑块全部无响应 */
+          materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors);
+        };
       }, []);
       const slider = (s, value, onInput) => h('label', { key: s.key, className: 'gy-mat-slider' },
         h('span', null, t(s.label)),
