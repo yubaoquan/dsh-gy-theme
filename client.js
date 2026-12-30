@@ -472,6 +472,9 @@ window.__ModuleLoader__.load({
         'material.glass.desc': '数值越高越透明，0% 完全不透明。',
         'material.glass.menu': '菜单',
         'material.blur.desc': '所有磨砂面的背景模糊半径；数值越大后面内容越糊。',
+        'material.ambient': '氛围光', 'material.ambient.desc': '画布角落的一抹预设色微光，向对角过渡。方向 = 光斑所在的角；强度 0% 为纯深色，100% 时光斑与底色各占一半。',
+        'material.ambient.dir': '方向', 'material.ambient.tl-br': '左上 → 右下', 'material.ambient.tr-bl': '右上 → 左下', 'material.ambient.bl-tr': '左下 → 右上', 'material.ambient.br-tl': '右下 → 左上',
+        'material.ambient.strength': '强度',
         'material.stepDown': '减少{label}', 'material.stepUp': '增加{label}',
       },
       en: {
@@ -489,6 +492,9 @@ window.__ModuleLoader__.load({
         'material.glass.desc': 'Higher values are more transparent; 0% is fully opaque.',
         'material.glass.menu': 'Menu',
         'material.blur.desc': 'Background blur for every frosted surface; larger values blur what is behind more strongly.',
+        'material.ambient': 'Ambient glow', 'material.ambient.desc': 'A soft glow in the preset color at one corner of the canvas, fading toward the opposite corner. Direction = the glowing corner; 0% strength is solid dark, 100% is half glow / half base.',
+        'material.ambient.dir': 'Direction', 'material.ambient.tl-br': 'Top-left → bottom-right', 'material.ambient.tr-bl': 'Top-right → bottom-left', 'material.ambient.bl-tr': 'Bottom-left → top-right', 'material.ambient.br-tl': 'Bottom-right → top-left',
+        'material.ambient.strength': 'Strength',
         'material.stepDown': 'Decrease {label}', 'material.stepUp': 'Increase {label}',
       },
     };
@@ -544,8 +550,10 @@ window.__ModuleLoader__.load({
 
     /* ---------- 磨砂参数（只在材质为 glass 时生效）：四个滑块，存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
     const GLASS_KEY = 'dsh-gy-theme.glass';
-    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, blur: 16 }; // 存储与 CSS 沿用不透明度
-    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], blur: [0, 30] };
+    /** 氛围渐变的四个方向：光斑所在角 → 对角。存 body[data-gy-ambient-dir]。 */
+    const AMBIENT_DIRS = ['tl-br', 'tr-bl', 'bl-tr', 'br-tl'];
+    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, blur: 16, ambientDir: 'tr-bl', ambientStrength: 100 }; // 存储与 CSS 沿用不透明度；ambientDir 四个方向、ambientStrength 0–100
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], blur: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100] };
     /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     /** 透明度滑块（五个面）：界面上按「透明度」分组，label 不再重复「透明度」三个字。 */
     const GLASS_SLIDERS = [
@@ -556,6 +564,8 @@ window.__ModuleLoader__.load({
     ];
     /** 模糊半径单独一组：它不是透明度，和上面的滑块放一起容易误解。 */
     const BLUR_SLIDER = { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' };
+    /** 氛围光强度滑块（0–100%）：作用于光斑混合占比，不经过 toggleGlassValue 反转。 */
+    const AMBIENT_STRENGTH_SLIDER = { key: 'ambientStrength', label: 'material.ambient.strength', min: 0, max: 100, unit: '%' };
     const glassListeners = new Set();
 
     /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'panel'|'menu'|'blur'} key @param {number} value @returns {number} */
@@ -570,6 +580,7 @@ window.__ModuleLoader__.load({
         const raw = JSON.parse(localStorage.getItem(GLASS_KEY) || 'null');
         if (raw && typeof raw === 'object') {
           for (const key of Object.keys(out)) {
+            if (key === 'ambientDir') { if (AMBIENT_DIRS.includes(raw[key])) out[key] = raw[key]; continue; }
             const v = Number(raw[key]);
             if (Number.isFinite(v)) out[key] = Math.min(GLASS_RANGES[key][1], Math.max(GLASS_RANGES[key][0], v));
           }
@@ -587,6 +598,8 @@ window.__ModuleLoader__.load({
      s.setProperty('--gy-glass-panel', String(g.panel));
       s.setProperty('--gy-glass-menu', String(g.menu));
       s.setProperty('--gy-glass-blur', g.blur + 'px');
+      s.setProperty('--gy-ambient-strength', String(g.ambientStrength / 100));
+      document.body.setAttribute('data-gy-ambient-dir', g.ambientDir);
       for (const fn of glassListeners) fn(g);
     }
 
@@ -679,6 +692,18 @@ window.__ModuleLoader__.load({
               h('div', { className: 'gy-sec-card gy-mat' },
                 h('div', { className: 'gy-mat-desc' }, t('material.glass.desc')),
                 h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) })))))),
+            h('section', { key: 'glass-ambient', className: 'gy-sec-group' },
+              h('h3', { className: 'gy-sec-label' }, t('material.ambient')),
+              h('div', { className: 'gy-sec-card gy-mat' },
+                h('div', { className: 'gy-mat-desc' }, t('material.ambient.desc')),
+                h('div', { className: 'gy-mat-head' },
+                  h('span', { className: 'gy-mat-slider-label' }, t('material.ambient.dir')),
+                  h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.ambient.dir') },
+                    AMBIENT_DIRS.map((dir) => h('button', {
+                      key: dir, type: 'button', className: 'gy-mat-chip' + (glass.ambientDir === dir ? ' gy-mat-active' : ''),
+                      'aria-pressed': glass.ambientDir === dir, onClick: () => setGlass({ ambientDir: dir }),
+                    }, t('material.ambient.' + dir))))),
+                h('div', { className: 'gy-mat-sliders' }, slider(AMBIENT_STRENGTH_SLIDER, glass.ambientStrength, (v) => setGlass({ ambientStrength: v }))))),
             h('section', { key: 'glass-blur', className: 'gy-sec-group' },
               h('h3', { className: 'gy-sec-label' }, t(BLUR_SLIDER.label)),
               h('div', { className: 'gy-sec-card gy-mat' },
@@ -868,14 +893,18 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
 html{ background:var(--gy-bg, oklch(24% 0.02 240))!important; } /* html 回到纯背景色：渐变改由画布承担 */
 body{ background-color:transparent!important; }
 /* 氛围层左上微光取当前预设的前景色：深色用 --gy-accent，浅色用 --gy-accent-light（预设为浅色校准过的那一档，
-   与按钮 / 链接同一套），避免浅色下亮青绿与整体不一致。--gy-ambient-glow 由两条主题规则分别声明。 */
-body[data-gy-material="glass"]{
-  /* 渐变中心放在画布的右上区（对话区的视觉重心），半径放大到覆盖整个画布；核心区保持较高浓度、衰减放缓，
-     否则画布列左边缘紧贴侧栏，at 10% 0% 的光斑大半被遮住、到对话区已衰减为透明，看起来就像没生效。 */
+  /* 氛围光斑：中心在 data-gy-ambient-dir 指定的角（下方四条规则），半径缩到约一半（48%×42%）避免铺满整个画布。
+     强度 --gy-ambient-strength（0–1）是光斑的混合占比：0 = 全透明（纯深色），1 = 中心处光斑色占 50%（一半一半）。
+     三档浓度按 100% / 52% / 19% 衰减，让边缘自然过渡。 */
   --gy-ambient:
-    radial-gradient(95% 85% at 88% 8%, color-mix(in srgb, var(--gy-ambient-glow) 42%, transparent) 0%, color-mix(in srgb, var(--gy-ambient-glow) 22%, transparent) 32%, color-mix(in srgb, var(--gy-ambient-glow) 8%, transparent) 65%, transparent 100%),
+    radial-gradient(48% 42% at var(--gy-ambient-pos, 100% 0%),
+      color-mix(in srgb, var(--gy-ambient-glow) calc(50% * var(--gy-ambient-strength, 1)), transparent) 0%,
+      color-mix(in srgb, var(--gy-ambient-glow) calc(26% * var(--gy-ambient-strength, 1)), transparent) 38%,
+      color-mix(in srgb, var(--gy-ambient-glow) calc(9.5% * var(--gy-ambient-strength, 1)), transparent) 70%,
+      transparent 100%),
     radial-gradient(80% 80% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 75%);
   --gy-ambient-glow: var(--gy-accent, #84c840);
+  /* 底层纯色由 html 的 background 承担 */
   /* 底层纯色由 html 的 background 承担 */
   /* 浮在主界面之上的面（输入框 / 对话框 / 右侧面板）用的实色基色，亮度与下方各 token 一一对应。
      不能拿下方 token 当基色再乘滑块：color-mix 会把 alpha 相乘，浮层实际 alpha 就成了「主界面 × 自身」，自身滑块形同虚设。 */
@@ -908,6 +937,11 @@ body[data-ds-dark-theme][data-gy-material="glass"] [data-composer-card]{ /* 输�
   --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 25% c h / 70%);
 }
 body:not([data-ds-dark-theme])[data-gy-material="glass"]{ --gy-ambient-glow: var(--gy-accent-light, var(--gy-accent, #84c840)); } /* 浅色：微光用浅色档前景 */
+/* 光斑所在角：tl 左上 / tr 右上 / bl 左下 / br 右下（光从这个角向对角过渡） */
+body[data-gy-material="glass"][data-gy-ambient-dir="tl-br"]{ --gy-ambient-pos: 0% 0%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="tr-bl"]{ --gy-ambient-pos: 100% 0%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="bl-tr"]{ --gy-ambient-pos: 0% 100%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="br-tl"]{ --gy-ambient-pos: 100% 100%; }
 body:not([data-ds-dark-theme])[data-gy-material="glass"] [data-composer-card]{
   --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(94% - var(--gy-strength, 1) * 6%) c h / 70%);
   --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(88% - var(--gy-strength, 1) * 6%) c h / 70%);
