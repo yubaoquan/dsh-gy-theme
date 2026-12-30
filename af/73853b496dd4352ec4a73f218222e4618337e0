@@ -1,0 +1,14 @@
+client.js
+  h_cfd95617298167 731,737,739-740
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af73853b496dd4352ec4a73f218222e4618337e0",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
