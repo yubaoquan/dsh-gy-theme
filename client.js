@@ -7,6 +7,8 @@
  *   3. 同一段 <style> 里的一套轻拟物质感：「新会话」青绿胶囊与输入坑内两个圆键凸起，
  *      当前会话 / 当前页与输入卡是凹坑；左右侧栏、顶栏与左栏的按钮区 / 账号栏是高出来的板块（边缘投影）；
  *      其余行与按钮保持宿主原样。
+ *   4. 设置 → 通用 里的「材质预设」行：黏土 / 磨砂两种材质 + 阴影强度滑块（0 为扁平），磨砂另有不透明度与模糊滑块。
+ *      值存 localStorage（宿主设置网关不对第三方开放），通过 <body data-gy-material> 与 --gy-strength / --gy-glass-* 变量生效。
  *
  * 不渲染 React 组件，不改字体与布局；几何改动只有「新会话」按钮的胶囊圆角。
  * 底色整套换成黛蓝（参考 webkubor/dsh-bloom-theme 的 mist 配色，色相 240）；文字、状态色、遮罩保持宿主原样。
@@ -14,70 +16,74 @@
  */
 window.__ModuleLoader__.load({
   id: 'dsh-gy-theme',
-  factory() {
+  factory(require) {
     const PKG = 'dsh-gy-theme';
+    const React = require('react');
+    const h = React.createElement;
 
-    /* ---------- 配色常量 ---------- */
-    const LIME = '#84c840';             // accent：唯一强调色，主行动填充 / 选中指示（深色模式）。色相 90°、亮度适中，不刺眼
-    const LIME_HOVER = '#96d656';       // accent 悬停（深色：略亮）
-    const LIME_HOVER_LIGHT = '#76b838'; // 浅色下按钮的悬停（略深：填充本身已亮，再变浅在白底上看不出）
-    const OLIVE = '#4f7d1e';            // accent-dim：浅色纸面上的文字 / 链接 / 描边青绿（白底 4.9:1）
-    const OLIVE_DEEP = '#233a0a';       // 更深一档的青绿：浅色下的思考态文字、「提问」角标的底
-    const INK = '#0a0b08';              // ink-0：青绿填充上的文字与图标
-    const AMBER = '#ffde00';            // amber：警示（只给语义，不当第二强调色）
+    /* ---------- 配色常量：全部从用户可选的两个变量派生（设置 → 外观与材质 → 配色） ----------
+       --gy-accent 主前景色（强调色），默认青绿 #84c840；--gy-bg 主背景色，默认黛蓝（OKLCH 色相 240）。
+       深色档直接用 accent；浅色档用 oklch(from …) 压暗到白底可读；底面色阶用 oklch 相对语法沿用 --gy-bg 的色相 / 彩度。 */
+    const ACCENT = 'var(--gy-accent, #84c840)';                                    // accent：深色模式的强调色
+    const ACCENT_LIGHT = 'var(--gy-accent-light, var(--gy-accent, #84c840))';       // 浅色模式强调色：预设给校准值，自定义回落到 accent
+    const ACCENT_HOVER = `oklch(from ${ACCENT} calc(l + 6%) c h)`;      // 悬停：略亮
+    const ACCENT_HOVER_LIGHT = `oklch(from ${ACCENT_LIGHT} calc(l - 8%) c h)`; // 浅色下按钮悬停：略深
+    const OLIVE = `oklch(from ${ACCENT_LIGHT} 40% 0.14 h)`;                  // accent-dim：浅色文字强调（白底可读）
+    const OLIVE_DEEP = `oklch(from ${ACCENT} 22% 0.1 h)`;                // 更深一档：浅色下的思考态文字 / 角标底
+    const INK = '#0a0b08';                                                        // ink-0：强调色填充上的文字与图标（始终近黑）
+    const AMBER = '#ffde00';                                                      // amber：警示（只给语义，不当第二强调色）
 
-    /* ---------- 黛蓝底色（参考 dsh-bloom-theme 的 mist 配色：色相 240） ---------- */
-    const HUE = 240;                        // 黛蓝色相
-    const MIST = '146, 168, 179';          // bloom 的「气质轨」雾蓝 RGB：描边 / 悬停 / 骨架都用它的低透明度
-    /** 深色底面：OKLCH 亮度 L（%），彩度默认 0.02，可选不透明度 A。 @param {number} L @param {number} [C] @param {number} [A] */
-    const navy = (L, C = 0.02, A = 1) => `oklch(${L}% ${C} ${HUE}${A < 1 ? ' / ' + A : ''})`;
-    /** 浅色底面：同上，彩度默认 0.01（浅色底彩度要压得更低，否则发紫）。 */
-    const navyL = (L, C = 0.01, A = 1) => `oklch(${L}% ${C} ${HUE}${A < 1 ? ' / ' + A : ''})`;
-    /** 雾蓝低透明度（深色用）。 @param {number} a */
-    const mist = (a) => `rgba(${MIST}, ${a})`;
-    /** 深岩蓝低透明度（浅色描边 / 悬停用）。 @param {number} a */
-    const inkNavy = (a) => `rgba(38, 52, 80, ${a})`;
+    /* ---------- 底色：从主背景色 --gy-bg 派生（默认黛蓝 oklch(24% 0.02 240)） ---------- */
+    const BG = 'var(--gy-bg, oklch(24% 0.02 240))';
+    /** 深色底面：沿用 --gy-bg 的色相 / 彩度，只改亮度 L（%）；可选不透明度 A。 @param {number} L @param {number} _C 占位，彩度始终取自 --gy-bg @param {number} [A] */
+    const navy = (L, _C, A = 1) => 'oklch(from ' + BG + ' ' + L + '% c h' + (A < 1 ? ' / ' + A : '') + ')';
+    /** 浅色底面：同上，彩度压到原值一半（浅色底彩度要低，否则发紫）。 */
+    const navyL = (L, _C, A = 1) => 'oklch(from ' + BG + ' ' + L + '% calc(c * 0.5) h' + (A < 1 ? ' / ' + A : '') + ')';
+    /** 底色的低透明度版（深色描边 / 悬停 / 骨架）：从 --gy-bg 提亮后取 alpha。 @param {number} a */
+    const mist = (a) => `oklch(from ${BG} 70% c h / ${a})`;
+    /** 底色的低透明度版（浅色描边 / 悬停）：从 --gy-bg 压暗后取 alpha。 @param {number} a */
+    const inkNavy = (a) => `oklch(from ${BG} 30% c h / ${a})`;
 
     /**
-     * 半透明青绿：等价于 rgba(LIME, alpha)，用 color-mix 从常量派生，换主色只改一行。
+     * 半透明强调色：等价于 rgba(accent, alpha)，用 color-mix 从 --gy-accent 派生。
      * @param {number} alpha 不透明度 0–1。
      * @returns {string} 可直接写进 CSS 的颜色值。
      */
-    const tint = (alpha) => `color-mix(in srgb, ${LIME} ${Math.round(alpha * 100)}%, transparent)`;
+    const tint = (alpha) => `color-mix(in srgb, ${ACCENT} ${Math.round(alpha * 100)}%, transparent)`;
 
     /* ---------- 主题 token 覆盖层：每个键 = { light, dark } ---------- */
     const TOKENS = {
       /* ① 主强调：焦点环、引用链接、代码搜索匹配、composer 提示边、轨迹轮次高亮、toast 操作 */
-      '--dsw-alias-state-business-primary': { light: OLIVE, dark: LIME },
+      '--dsw-alias-state-business-primary': { light: OLIVE, dark: ACCENT },
       /* 选中底 / 标签底 / 悬停底，青绿 ≤ 22% */
       '--dsw-alias-state-business-tertiary': { light: tint(.22), dark: tint(.14) },
       /* 品牌强调：上传进度条、单选 / 复选框 accent-color、账户卡片勾选描边 */
-      '--dsw-alias-brand-primary': { light: OLIVE, dark: LIME },
-      '--dsw-alias-link': { light: OLIVE, dark: LIME },
+      '--dsw-alias-brand-primary': { light: OLIVE, dark: ACCENT },
+      '--dsw-alias-link': { light: OLIVE, dark: ACCENT },
       /* toast 在深浅两套配色里都是深底，操作色两套都用青绿 */
-      '--dsw-alias-toast-action': { light: LIME, dark: LIME },
-      '--dsw-alias-trajectory-accent': { light: OLIVE, dark: LIME },
+      '--dsw-alias-toast-action': { light: ACCENT, dark: ACCENT },
+      '--dsw-alias-trajectory-accent': { light: OLIVE, dark: ACCENT },
       /* 「新品牌色」：拖放高亮、dock 插入光标、桌面更新提示边框、账户通知图标 */
-      '--dsw-alias-brand-primary-new-colorprimary-new-color': { light: OLIVE, dark: LIME },
+      '--dsw-alias-brand-primary-new-colorprimary-new-color': { light: OLIVE, dark: ACCENT },
       /* CodeMirror 选区与文档预览选区 */
       '--dsw-alias-bg-document-selection': { light: tint(.4), dark: tint(.4) },
 
       /* ② 按钮：青绿填充 + 墨色文字（发送键 = button-info-fill + label-on-color） */
-      '--dsw-alias-button-primary-fill': { light: LIME, dark: LIME },
-      '--dsw-alias-button-primary-hover': { light: LIME_HOVER_LIGHT, dark: LIME_HOVER },
-      '--dsw-alias-button-info-fill': { light: LIME, dark: LIME },
-      '--dsw-alias-button-info-hover': { light: LIME_HOVER_LIGHT, dark: LIME_HOVER },
+      '--dsw-alias-button-primary-fill': { light: ACCENT, dark: ACCENT },
+      '--dsw-alias-button-primary-hover': { light: ACCENT_HOVER_LIGHT, dark: ACCENT_HOVER },
+      '--dsw-alias-button-info-fill': { light: ACCENT, dark: ACCENT },
+      '--dsw-alias-button-info-hover': { light: ACCENT_HOVER_LIGHT, dark: ACCENT_HOVER },
       '--dsw-alias-label-primary-foreground': { light: INK, dark: INK },
       '--dsw-alias-label-on-color': { light: INK, dark: INK },
 
       /* ③ 深度思考态文字与扫光（默认为蓝，改为青绿同系） */
       '--dsw-alias-label-deep-diving': {
         light: `color-mix(in srgb, ${OLIVE} 70%, ${OLIVE_DEEP})`,
-        dark: `color-mix(in srgb, ${LIME} 55%, #9aa0a6)`,
+        dark: `color-mix(in srgb, ${ACCENT} 55%, #9aa0a6)`,
       },
       '--dsw-alias-label-deep-diving-shimmer': {
         light: `color-mix(in srgb, ${OLIVE} 30%, ${OLIVE_DEEP})`,
-        dark: `color-mix(in srgb, ${LIME_HOVER} 65%, ${LIME})`,
+        dark: `color-mix(in srgb, ${ACCENT_HOVER} 65%, ${ACCENT})`,
       },
 
       /* ④ 强调色上的文字 */
@@ -151,45 +157,388 @@ window.__ModuleLoader__.load({
       '--dsw-specific-bubble': { light: navyL(94, 0.012), dark: navy(28) },
       '--dsw-specific-bubble-highlight': { light: navyL(90, 0.016), dark: navy(32) },
     };
+    /* ---------- 配色：预设方案（取自 dsh-bloom-theme 的 14 套莫兰迪配色）+ 自定义，存 localStorage，
+       写成 <body> 上的 --gy-accent / --gy-accent-light / --gy-bg ---------- */
+    const COLOR_KEY = 'dsh-gy-theme.colors';
+    /** 预设：accent = 深色模式前景，accentLight = 浅色模式前景（bloom 按 WCAG AA 校准过），bg = 背景色（OKLCH）。 */
+    const COLOR_PRESETS = [
+      { id: 'mungbean',   zh: '绿豆', en: 'Mung Bean',  accent: '#84c840', accentLight: 'oklch(50% 0.08 240)', bg: 'oklch(24% 0.02 240)' }, // 默认
+      { id: 'mist',       zh: '黛蓝', en: 'Mist',        accent: 'oklch(72% 0.12 240)', accentLight: 'oklch(50% 0.08 240)', bg: 'oklch(28% 0.02 240)' }, // dsh-bloom-theme 原始值
+      { id: 'cinnabar',   zh: '朱砂', en: 'Cinnabar',    accent: 'oklch(72% 0.12 25)',  accentLight: 'oklch(55% 0.18 25)',  bg: 'oklch(28% 0.02 25)' },
+      { id: 'petal',      zh: '桃夭', en: 'Petal',       accent: 'oklch(75% 0.18 350)', accentLight: 'oklch(58% 0.22 350)', bg: 'oklch(28% 0.02 350)' },
+      { id: 'ripple',     zh: '天青', en: 'Ripple',      accent: 'oklch(75% 0.12 195)', accentLight: 'oklch(51% 0.12 195)', bg: 'oklch(20% 0.02 195)' },
+      { id: 'sage',       zh: '竹青', en: 'Sage',        accent: 'oklch(71.9% 0.12 115)', accentLight: 'oklch(54.1% 0.111 115)', bg: 'oklch(20% 0.019 113)' },
+      { id: 'stone',      zh: '赭石', en: 'Stone',       accent: 'oklch(75% 0.12 30)',  accentLight: 'oklch(49.9% 0.06 29)', bg: 'oklch(20.1% 0.019 30)' },
+      { id: 'lapis',      zh: '青金', en: 'Lapis',       accent: 'oklch(74% 0.1 255)',  accentLight: 'oklch(50% 0.13 258)', bg: 'oklch(23.1% 0.019 249)' },
+      { id: 'amber',      zh: '琥珀', en: 'Amber',       accent: 'oklch(78% 0.11 70)',  accentLight: 'oklch(55.5% 0.12 70)', bg: 'oklch(26% 0.018 60)' },
+      { id: 'lavender',   zh: '青莲', en: 'Lavender',    accent: 'oklch(75% 0.11 295)', accentLight: 'oklch(52% 0.11 295)', bg: 'oklch(26% 0.02 295)' },
+      { id: 'mint',       zh: '草色', en: 'Mint',        accent: 'oklch(82% 0.12 160)', accentLight: 'oklch(51% 0.1 160)',  bg: 'oklch(24% 0.012 165)' },
+      { id: 'tangerine',  zh: '橙黄', en: 'Tangerine',   accent: 'oklch(73% 0.17 50)',  accentLight: 'oklch(55% 0.16 47)',  bg: 'oklch(24% 0.01 50)' },
+      { id: 'silverrose', zh: '银红', en: 'Silver Rose', accent: 'oklch(78% 0.1 320)',  accentLight: 'oklch(50% 0.1 320)',  bg: 'oklch(23% 0.01 320)' },
+      { id: 'dawn',       zh: '粉霞', en: 'Dawn',        accent: 'oklch(78% 0.13 8)',   accentLight: 'oklch(51% 0.15 8)',   bg: 'oklch(24% 0.012 8)' },
+      { id: 'osmanthus',  zh: '轻黄', en: 'Osmanthus',   accent: 'oklch(86% 0.14 98)',  accentLight: 'oklch(50% 0.12 98)',  bg: 'oklch(24% 0.008 95)' },
+    ];
+    const COLOR_DEFAULT = COLOR_PRESETS[0]; // 默认：绿豆
+    const colorListeners = new Set();
+
+    /** 按 id 找预设。 @param {string} id @returns {object|undefined} */
+    const presetById = (id) => COLOR_PRESETS.find((p) => p.id === id);
+
+    /** 校验一个 CSS 颜色字符串是否可用（用 canvas 解析，无效返回 false）。 @param {string} v @returns {boolean} */
+    function isColor(v) {
+      if (typeof v !== 'string' || v.length === 0 || v.length > 64) return false;
+      let ctx; try { ctx = document.createElement('canvas').getContext('2d'); } catch { ctx = null; }
+      if (!ctx) return /^#[0-9a-f]{6}$/i.test(v);
+      ctx.fillStyle = '#000'; ctx.fillStyle = v;
+      return ctx.fillStyle !== '#000' || /^#000/i.test(v);
+    }
+
+    /**
+     * 读取配色：{ preset, accent, accentLight, bg }。preset 为 'custom' 时三个颜色都可编辑；
+     * 为预设 id 时颜色锁定为预设值。旧数据（无 preset 字段）按值匹配预设，匹配不上归 custom。
+     * @returns {{preset: string, accent: string, accentLight: string, bg: string}}
+     */
+    function readColors() {
+      const out = { preset: COLOR_DEFAULT.id, accent: COLOR_DEFAULT.accent, accentLight: COLOR_DEFAULT.accentLight, bg: COLOR_DEFAULT.bg };
+      try {
+        let raw = JSON.parse(localStorage.getItem(COLOR_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          // 迁移：旧版「mist」曾是青绿 #84c840，拆分后改名为 mungbean；只有存的仍是旧青绿值时才改判，避免覆盖用户真的选了新黛蓝
+          if (raw.preset === 'mist' && raw.accent === '#84c840') raw = { ...raw, preset: 'mungbean' };
+          const p = typeof raw.preset === 'string' ? presetById(raw.preset) : undefined;
+          if (p) return { preset: p.id, accent: p.accent, accentLight: p.accentLight, bg: p.bg };
+          if (isColor(raw.accent) && isColor(raw.bg)) {
+            out.preset = 'custom';
+            out.accent = raw.accent;
+            out.bg = raw.bg;
+            if (isColor(raw.accentLight)) out.accentLight = raw.accentLight;
+          }
+        }
+      } catch { /* 损坏的 JSON 回落默认 */ }
+      return out;
+    }
+
+    /** 把配色写成 <body> 上的 CSS 变量并通知订阅者。 @param {{accent: string, accentLight: string, bg: string}} c */
+    function applyColors(c) {
+      const s = document.body.style;
+      s.setProperty('--gy-glass-owner', OWNER);
+      s.setProperty('--gy-accent', c.accent);
+      s.setProperty('--gy-accent-light', c.accentLight);
+      s.setProperty('--gy-bg', c.bg);
+      for (const fn of colorListeners) fn(c);
+    }
+
+    /** 写入一份配色并持久化。 @param {{preset: string, accent: string, accentLight: string, bg: string}} next */
+    function saveColors(next) {
+      applyColors(next);
+      try { localStorage.setItem(COLOR_KEY, JSON.stringify(next)); } catch { /* 不可写时仅本次会话生效 */ }
+    }
+
+    /** 切换预设：颜色锁定为预设值；切到自定义则保留当前颜色以便继续编辑。 @param {string} id */
+    function setPreset(id) {
+      const cur = readColors();
+      if (id === 'custom') { saveColors({ ...cur, preset: 'custom' }); return; }
+      const p = presetById(id);
+      if (p) saveColors({ preset: p.id, accent: p.accent, accentLight: p.accentLight, bg: p.bg });
+    }
+
+    /** 自定义模式下改一个颜色（浅色档回落为自动派生）。 @param {'accent'|'bg'} key @param {string} v */
+    function setCustomColor(key, v) {
+      const cur = readColors();
+      if (cur.preset !== 'custom') return;
+      const next = { ...cur, [key]: v };
+      if (key === 'accent') next.accentLight = 'oklch(from ' + v + ' 40% 0.14 h)'; // 自定义：浅色档自动派生
+      saveColors(next);
+    }
+
+    /**
+     * 一行颜色选择：标签 + 原生取色器 + 文本框（接受 #rgb / #rrggbb / rgb() / oklch() 等任意 CSS 颜色）。
+     * @param {string} label 文案。
+     * @param {string} value 当前值。
+     * @param {string} fallback 取色器无法解析非十六进制值时显示的替代色。
+     * @param {(v: string) => void} onChange 提交回调。
+     * @param {boolean} [disabled] 只读（预设模式下锁定）。
+     */
+
+    /**
+     * 顶栏预设切换器：当前预设的色点 + 名称，整体覆盖一个透明的原生下拉（含 14 套预设与「自定义」）。
+     * 只列 14 套预设，选预设即时换色；处于自定义模式时按钮显示「自定义」，选任一预设即退出自定义。颜色在 设置 → 外观与材质 里编辑。
+     * @param {{ t: (key: string) => string }} props 注册项 inject 传入的翻译函数。
+     */
+    function PresetSwitcher({ t }) {
+      const [colors, setColorsState] = React.useState(readColors);
+      React.useEffect(() => {
+        const onColors = (c) => setColorsState({ ...c });
+        colorListeners.add(onColors);
+        return () => { colorListeners.delete(onColors); };
+      }, []);
+      const name = colors.preset === 'custom' ? t('color.custom') : t('preset.' + colors.preset);
+      return h('label', { className: 'gy-switch', title: t('color.preset') },
+        h('span', { className: 'gy-switch-dot', style: { backgroundColor: colors.accent } }),
+        h('span', { className: 'gy-switch-name' }, name),
+        h('select', {
+          className: 'gy-switch-select', 'aria-label': t('color.preset'), value: colors.preset === 'custom' ? '' : colors.preset,
+          onChange: (e) => setPreset(e.target.value),
+        },
+          COLOR_PRESETS.map((p) => h('option', { key: p.id, value: p.id }, t('preset.' + p.id)))));
+    }
+
+    function ColorField({ label, value, fallback, onChange, disabled }) {
+      const isHex = /^#[0-9a-f]{6}$/i.test(value);
+      const [draft, setDraft] = React.useState(value);
+      React.useEffect(() => { setDraft(value); }, [value]);
+      const commit = () => {
+        const v = draft.trim();
+        if (v === value) return;
+        if (isColor(v)) onChange(v); else setDraft(value);
+      };
+      return h('label', { className: 'gy-color-field' + (disabled ? ' gy-color-locked' : '') },
+        h('span', { className: 'gy-color-label' }, label),
+        h('span', { className: 'gy-color-swatch', style: { backgroundColor: isHex ? value : fallback } },
+          h('input', { type: 'color', 'aria-label': label + ' (picker)', value: isHex ? value : fallback, disabled, onChange: (e) => onChange(e.target.value) })),
+        h('input', { type: 'text', className: 'gy-color-hex', 'aria-label': label, value: draft, spellCheck: false, disabled, readOnly: disabled, onChange: (e) => setDraft(e.target.value), onBlur: commit, onKeyDown: (e) => { if (e.key === 'Enter') commit(); } }));
+    }
+
+    /* ---------- 阴影强度参数化：所有阴影的偏移 / 模糊乘 --gy-strength，不透明度乘 --gy-strength ---------- */
+    const S = 'var(--gy-strength, 1)';
+    /** 偏移 / 模糊长度随强度缩放。 @param {number} n 基准 px（可为负） @returns {string} */
+    const px = (n) => `calc(${n}px * ${S})`;
+    /** 白色高光，不透明度随强度缩放。 @param {number} p 基准百分比 @returns {string} */
+    const wa = (p) => `rgb(255 255 255 / calc(${p}% * ${S}))`;
+    /** 黑色阴影，不透明度随强度缩放。 @param {number} p 基准百分比 @returns {string} */
+    const ba = (p) => `rgb(0 0 0 / calc(${p}% * ${S}))`;
+    /** 输入坑底：强度 1 取 P% 的 input-major 混另一色，强度 0 回到纯 input-major（宿主卡片色）；max 防止强度 >1 时百分比变负。 @param {number} P @param {string} other @returns {string} */
+    const floor = (P, other) => `color-mix(in srgb, var(--dsw-specific-input-major) max(0%, calc(${P}% + ${100 - P}% * (1 - ${S}))), ${other})`;
+
+    /* ---------- 材质预设：设置 → 通用 里的 chip 行。值存 localStorage（宿主设置网关只开放产品内置命名空间，
+       第三方写不进去，参考插件 dsh-ui-appearance 也是这么做的），通过 <body data-gy-material> 切换 CSS ⑩。 ---------- */
+    const MATERIAL_KEY = 'dsh-gy-theme.material';            // localStorage 键
+    const MATERIAL_NS = 'gy-theme.settings';                 // 设置行词典命名空间
+    const MATERIAL_IDS = ['clay', 'glass'];                  // 黏土 / 磨砂（石板 = 强度 0，深雕 = 强度 >100，已并入滑块）
+    const MATERIAL_DICTS = {
+      zh: {
+        'material.title': '外观与材质',
+        'material.material': '材质', 'material.frosted': '磨砂玻璃',
+        'color.title': '配色', 'color.desc': '主前景色是强调色（按钮、链接、选中态）；主背景色决定整个界面的底色调。预设取自 dsh-bloom-theme 的莫兰迪配色，深浅两套前景色都按对比度校准过。',
+        'color.preset': '预设方案', 'color.custom': '自定义', 'color.accent': '主前景色', 'color.bg': '主背景色',
+        'color.lockedNote': '预设下颜色已锁定；选「自定义」后可编辑前景色与背景色。',
+        'preset.mungbean': '绿豆', 'preset.mist': '黛蓝', 'preset.cinnabar': '朱砂', 'preset.petal': '桃夭', 'preset.ripple': '天青', 'preset.sage': '竹青', 'preset.stone': '赭石', 'preset.lapis': '青金', 'preset.amber': '琥珀', 'preset.lavender': '青莲', 'preset.mint': '草色', 'preset.tangerine': '橙黄', 'preset.silverrose': '银红', 'preset.dawn': '粉霞', 'preset.osmanthus': '轻黄',
+        'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
+        'material.glass.composer': '输入框不透明度', 'material.glass.dialog': '对话框不透明度',
+       'material.glass.panel': '右侧面板不透明度', 'material.glass.blur': '模糊半径',
+        'material.glass.menu': '菜单不透明度',
+      },
+      en: {
+        'material.title': 'Appearance & material',
+        'material.material': 'Material', 'material.frosted': 'Frosted glass',
+        'color.title': 'Colors', 'color.desc': 'The accent color drives buttons, links and selection; the background color tints every surface. Presets come from the morandi palettes of dsh-bloom-theme, contrast-checked in both light and dark.',
+        'color.preset': 'Preset', 'color.custom': 'Custom', 'color.accent': 'Accent color', 'color.bg': 'Background color',
+        'color.lockedNote': 'Colors are locked to the preset; pick Custom to edit them.',
+        'preset.mungbean': 'Mung Bean', 'preset.mist': 'Mist', 'preset.cinnabar': 'Cinnabar', 'preset.petal': 'Petal', 'preset.ripple': 'Ripple', 'preset.sage': 'Sage', 'preset.stone': 'Stone', 'preset.lapis': 'Lapis', 'preset.amber': 'Amber', 'preset.lavender': 'Lavender', 'preset.mint': 'Mint', 'preset.tangerine': 'Tangerine', 'preset.silverrose': 'Silver Rose', 'preset.dawn': 'Dawn', 'preset.osmanthus': 'Osmanthus',
+        'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.strength': 'Shadow strength',
+        'material.glass.composer': 'Composer opacity', 'material.glass.dialog': 'Dialog opacity',
+       'material.glass.panel': 'Right panel opacity', 'material.glass.blur': 'Blur radius',
+        'material.glass.menu': 'Menu opacity',
+      },
+    };
+    const materialListeners = new Set();
+    const OWNER = 'gy-' + Math.random().toString(36).slice(2); // 实例标记：HMR 时旧实例的释放不能抹掉新实例写入的值
+
+    /** 读取持久化的材质 id；缺失或无效时回落到 clay（黏土）。 @returns {string} */
+    function readMaterial() {
+      try { const v = localStorage.getItem(MATERIAL_KEY); return MATERIAL_IDS.includes(v) ? v : 'clay'; } catch { return 'clay'; }
+    }
+
+    /** 把材质写到 <body data-gy-material>（CSS ⑩ 据此切换规则）并通知订阅者。 @param {string} id 材质 id */
+    function applyMaterial(id) {
+      document.body.setAttribute('data-gy-material', id);
+      for (const fn of materialListeners) fn(id);
+    }
+
+    /** 切换材质：立即应用并持久化（写不进去时仅本次会话生效）。 @param {string} id 材质 id */
+    function setMaterial(id) {
+      if (!MATERIAL_IDS.includes(id)) return;
+      applyMaterial(id);
+      try { localStorage.setItem(MATERIAL_KEY, id); } catch { /* 隐私模式等不可写 */ }
+    }
+
+    /* ---------- 阴影强度：0–200（100 = 黏土基准），写成 <body> 上的 --gy-strength（CSS ② ⑥ 的所有阴影按它缩放） ---------- */
+    const STRENGTH_KEY = 'dsh-gy-theme.strength';
+    const STRENGTH_DEFAULT = 100;
+    const strengthListeners = new Set();
+
+    /** 读取阴影强度（0–200 的整数），无效取默认。 @returns {number} */
+    function readStrength() {
+      try {
+        const raw = localStorage.getItem(STRENGTH_KEY);
+        if (raw === null || raw.trim() === '') return STRENGTH_DEFAULT; // 不能用 Number(null)：它是 0，会被当成合法的强度
+        const v = Number(raw);
+        return Number.isFinite(v) ? Math.min(200, Math.max(0, v)) : STRENGTH_DEFAULT;
+      } catch { return STRENGTH_DEFAULT; }
+    }
+
+    /** 写入 --gy-strength 并通知订阅者。 @param {number} v 0–200 */
+    function applyStrength(v) {
+      document.body.style.setProperty('--gy-glass-owner', OWNER);
+      document.body.style.setProperty('--gy-strength', String(v / 100));
+      for (const fn of strengthListeners) fn(v);
+    }
+
+    /** 更新阴影强度：立即应用并持久化。 @param {number} v 0–200 */
+    function setStrength(v) {
+      applyStrength(v);
+      try { localStorage.setItem(STRENGTH_KEY, String(v)); } catch { /* 不可写时仅本次会话生效 */ }
+    }
+
+    /* ---------- 磨砂参数（只在材质为 glass 时生效）：四个滑块，存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
+    const GLASS_KEY = 'dsh-gy-theme.glass';
+    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, blur: 16 };
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], blur: [0, 30] };
+    /** 滑块定义：key、文案键、范围、单位 */
+    const GLASS_SLIDERS = [
+      { key: 'composer', label: 'material.glass.composer', min: 0, max: 100, unit: '%' },
+      { key: 'dialog', label: 'material.glass.dialog', min: 0, max: 100, unit: '%' },
+     { key: 'panel', label: 'material.glass.panel', min: 0, max: 100, unit: '%' },
+      { key: 'menu', label: 'material.glass.menu', min: 0, max: 100, unit: '%' },
+      { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' },
+    ];
+    const glassListeners = new Set();
+
+    /** 读取磨砂参数：逐字段校验并夹到范围内，损坏 / 缺失取默认。 @returns {Record<string, number>} */
+    function readGlass() {
+      const out = { ...GLASS_DEFAULT };
+      try {
+        const raw = JSON.parse(localStorage.getItem(GLASS_KEY) || 'null');
+        if (raw && typeof raw === 'object') {
+          for (const key of Object.keys(out)) {
+            const v = Number(raw[key]);
+            if (Number.isFinite(v)) out[key] = Math.min(GLASS_RANGES[key][1], Math.max(GLASS_RANGES[key][0], v));
+          }
+        }
+      } catch { /* 损坏的 JSON 回落默认 */ }
+      return out;
+    }
+
+    /** 把磨砂参数写成 <body> 上的 CSS 变量（CSS ⑩ 的磨砂规则读取）并通知订阅者。 @param {Record<string, number>} g */
+    function applyGlass(g) {
+      const s = document.body.style;
+      s.setProperty('--gy-glass-owner', OWNER);
+      s.setProperty('--gy-glass-composer', String(g.composer));
+      s.setProperty('--gy-glass-dialog', String(g.dialog));
+     s.setProperty('--gy-glass-panel', String(g.panel));
+      s.setProperty('--gy-glass-menu', String(g.menu));
+      s.setProperty('--gy-glass-blur', g.blur + 'px');
+      for (const fn of glassListeners) fn(g);
+    }
+
+    /** 更新部分磨砂参数：立即应用并持久化。 @param {Record<string, number>} patch */
+    function setGlass(patch) {
+      const next = { ...readGlass(), ...patch };
+      applyGlass(next);
+      try { localStorage.setItem(GLASS_KEY, JSON.stringify(next)); } catch { /* 不可写时仅本次会话生效 */ }
+    }
+    /**
+     * 「外观与材质」设置分区：h2 标题 + 分组卡片，排版沿用宿主 GeneralSection 的层级。
+     * 「材质」卡：材质 chip + 阴影强度滑块；「配色」卡：主前景色 / 主背景色 + 恢复默认；「磨砂玻璃」卡只在选中磨砂时出现。
+     * @param {{ t: (key: string) => string }} props 由注册项 inject（一个返回 props 的函数）传入的翻译函数。
+     */
+    function MaterialRow({ t }) {
+      const [current, setCurrent] = React.useState(readMaterial);
+      const [glass, setGlassState] = React.useState(readGlass);
+      const [strength, setStrengthState] = React.useState(readStrength);
+      const [colors, setColorsState] = React.useState(readColors);
+      React.useEffect(() => {
+        const onMaterial = (id) => setCurrent(id);
+        const onGlass = (g) => setGlassState({ ...g });
+        const onStrength = (v) => setStrengthState(v);
+        const onColors = (c) => setColorsState({ ...c });
+        materialListeners.add(onMaterial); glassListeners.add(onGlass); strengthListeners.add(onStrength); colorListeners.add(onColors);
+        return () => { materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors); };
+      }, []);
+      const slider = (s, value, onInput) => h('label', { key: s.key, className: 'gy-mat-slider' },
+        h('span', null, t(s.label)),
+        h('input', { type: 'range', min: s.min, max: s.max, step: 1, value, 'aria-label': t(s.label), onChange: (event) => onInput(Number(event.target.value)) }),
+        h('output', null, value + s.unit));
+      const chip = (id) => h('button', {
+        key: id, type: 'button',
+        className: 'gy-mat-chip' + (current === id ? ' gy-mat-active' : ''),
+        'aria-pressed': current === id, onClick: () => setMaterial(id),
+      }, t('material.' + id));
+      const materialCard = h('section', { className: 'gy-sec-group' },
+        h('h3', { className: 'gy-sec-label' }, t('material.material')),
+        h('div', { className: 'gy-sec-card gy-mat' },
+          h('div', { className: 'gy-mat-head' },
+            h('div', { className: 'gy-mat-desc' }, t('material.desc')),
+            h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.material') }, MATERIAL_IDS.map(chip))),
+          h('div', { className: 'gy-mat-sliders' },
+            slider({ key: 'strength', label: 'material.strength', min: 0, max: 200, unit: '%' }, strength, setStrength))));
+      const isCustom = colors.preset === 'custom';
+      const colorCard = h('section', { className: 'gy-sec-group' },
+        h('h3', { className: 'gy-sec-label' }, t('color.title')),
+        h('div', { className: 'gy-sec-card gy-mat' },
+          h('div', { className: 'gy-mat-head' },
+            h('div', { className: 'gy-mat-desc' }, t('color.desc')),
+            h('label', { className: 'gy-color-preset' },
+              h('span', null, t('color.preset')),
+              h('select', { value: colors.preset, 'aria-label': t('color.preset'), onChange: (e) => setPreset(e.target.value) },
+                COLOR_PRESETS.map((p) => h('option', { key: p.id, value: p.id }, t('preset.' + p.id))),
+                h('option', { value: 'custom' }, t('color.custom'))))),
+          h('div', { className: 'gy-color-grid' },
+            h(ColorField, { label: t('color.accent'), value: colors.accent, fallback: '#84c840', disabled: !isCustom, onChange: (v) => setCustomColor('accent', v) }),
+            h(ColorField, { label: t('color.bg'), value: colors.bg, fallback: '#172128', disabled: !isCustom, onChange: (v) => setCustomColor('bg', v) })),
+          isCustom ? null : h('div', { className: 'gy-color-note' }, t('color.lockedNote'))));
+      const frostedCard = current === 'glass'
+        ? h('section', { className: 'gy-sec-group' },
+            h('h3', { className: 'gy-sec-label' }, t('material.frosted')),
+            h('div', { className: 'gy-sec-card' },
+              h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, glass[s.key], (v) => setGlass({ [s.key]: v }))))))
+        : null;
+      return h('div', { className: 'gy-sec' },
+        h('h2', { className: 'gy-sec-title' }, t('material.title')),
+        materialCard, colorCard, frostedCard);
+    }
+
 
     /* token 覆盖不到的高亮与质感，用一段 <style> 补齐。组件级规则只用 data-slot / data-composer-card /
        role / aria / 局部类名后缀这些相对稳定的选择器，不用哈希前缀，DSH 升级后不易失效。 */
     const CSS = `
 /* ① 文本选区统一青绿底墨字；插入符深色青绿、浅色橄榄（白底上青绿细线几乎看不见） */
-::selection{background:${LIME};color:${INK}}
+::selection{background:${ACCENT};color:${INK}}
 textarea,input{caret-color:${OLIVE}}
-body[data-ds-dark-theme] textarea,body[data-ds-dark-theme] input{caret-color:${LIME}}
+body[data-ds-dark-theme] textarea,body[data-ds-dark-theme] input{caret-color:${ACCENT}}
 
-/* ② 轻拟物阴影变量（光源在左上），深浅各一套。
+/* ② 轻拟物阴影变量（光源在左上），深浅各一套。所有阴影都按 --gy-strength（阴影强度，1 = 黏土基准）参数化：
+   偏移 / 模糊乘强度，不透明度乘强度；强度 0 时全部归零（扁平）。px() / wa() / ba() 见 CSS 常量上方的 helper。
    凸起走软拟物（soft-UI）路线：按钮与所在面板是同一种材料，只靠两道很轻的阴影区分——
    顶边一线极淡高光 + 底边一线极淡暗线 + 右下一点小投影；不用渐变帽沿与大投影，否则会变成脱离面板的「药片」。
-  --gy-lime-raise / -hover / --gy-lime-press：青绿面（「新会话」、发送键）的凸起 / 悬停 / 按下
+   --gy-lime-raise / -hover / --gy-lime-press：青绿面（「新会话」、发送键）的凸起 / 悬停 / 按下
    青绿面与深岩蓝底色差很强，颜色会抢走「凸」的信息，所以它的阴影要比深色面重一档（仍不用渐变帽沿）
    --gy-raise-lg / -hover：深色面（输入坑内「+」圆键）的凸起 / 悬停
    --gy-pit-sm：激活态的凹坑（顶边内阴影 + 右下内壁反光）；--gy-elev-color：层级投影色 */
 :root{
-  --gy-lime-raise: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 2px rgba(0,0,0,.10), 0 2px 4px rgba(0,0,0,.18), 3px 4px 10px rgba(0,0,0,.12);
-  --gy-lime-raise-hover: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 2px rgba(0,0,0,.10), 0 3px 6px rgba(0,0,0,.22), 4px 6px 14px rgba(0,0,0,.15);
-  --gy-lime-press: inset 1px 1px 3px rgba(0,0,0,.22), inset 0 1px 0 rgba(0,0,0,.08);
-  --gy-raise-lg: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(0,0,0,.05), 0 1px 2px rgba(0,0,0,.12), 2px 2px 6px rgba(0,0,0,.08);
-  --gy-raise-lg-hover: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.05), 0 2px 4px rgba(0,0,0,.14), 3px 3px 8px rgba(0,0,0,.10);
-  --gy-pit-sm: inset 0 1px 0 rgba(0,0,0,.16), inset 2px 2px 5px rgba(0,0,0,.12), inset -1px -1px 3px #fff;
-  --gy-elev-color: rgba(38,52,80,.16);
+  --gy-strength: 1;
+  --gy-lime-raise: inset 0 ${px(1)} 0 ${wa(55)}, inset 0 ${px(-2)} ${px(2)} ${ba(10)}, 0 ${px(2)} ${px(4)} ${ba(18)}, ${px(3)} ${px(4)} ${px(10)} ${ba(12)};
+  --gy-lime-raise-hover: inset 0 ${px(1)} 0 ${wa(60)}, inset 0 ${px(-2)} ${px(2)} ${ba(10)}, 0 ${px(3)} ${px(6)} ${ba(22)}, ${px(4)} ${px(6)} ${px(14)} ${ba(15)};
+  --gy-lime-press: inset ${px(1)} ${px(1)} ${px(3)} ${ba(22)}, inset 0 ${px(1)} 0 ${ba(8)};
+  --gy-raise-lg: inset 0 ${px(1)} 0 ${wa(75)}, inset 0 ${px(-1)} 0 ${ba(5)}, 0 ${px(1)} ${px(2)} ${ba(12)}, ${px(2)} ${px(2)} ${px(6)} ${ba(8)};
+  --gy-raise-lg-hover: inset 0 ${px(1)} 0 ${wa(85)}, inset 0 ${px(-1)} 0 ${ba(5)}, 0 ${px(2)} ${px(4)} ${ba(14)}, ${px(3)} ${px(3)} ${px(8)} ${ba(10)};
+  --gy-pit-sm: inset 0 ${px(1)} 0 ${ba(16)}, inset ${px(2)} ${px(2)} ${px(5)} ${ba(12)}, inset ${px(-1)} ${px(-1)} ${px(3)} #fff;
+  --gy-elev-color: rgb(38 52 80 / calc(16% * ${S}));
 }
 body[data-ds-dark-theme]{
-  --gy-lime-raise: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -2px 2px rgba(0,0,0,.22), 0 2px 4px rgba(0,0,0,.55), 3px 4px 10px rgba(0,0,0,.45);
-  --gy-lime-raise-hover: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 2px rgba(0,0,0,.22), 0 3px 6px rgba(0,0,0,.6), 4px 6px 14px rgba(0,0,0,.5);
-  --gy-lime-press: inset 1px 1px 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(0,0,0,.15);
-  --gy-raise-lg: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.22), 0 1px 2px rgba(0,0,0,.3), 2px 2px 6px rgba(0,0,0,.28);
-  --gy-raise-lg-hover: inset 0 1px 0 rgba(255,255,255,.1), inset 0 -1px 0 rgba(0,0,0,.22), 0 2px 4px rgba(0,0,0,.35), 3px 3px 8px rgba(0,0,0,.3);
-  --gy-pit-sm: inset 0 1px 0 rgba(0,0,0,.75), inset 2px 2px 5px rgba(0,0,0,.55), inset -1px -1px 3px rgba(255,255,255,.06);
-  --gy-elev-color: rgba(0,0,0,.55);
+  --gy-lime-raise: inset 0 ${px(1)} 0 ${wa(40)}, inset 0 ${px(-2)} ${px(2)} ${ba(22)}, 0 ${px(2)} ${px(4)} ${ba(55)}, ${px(3)} ${px(4)} ${px(10)} ${ba(45)};
+  --gy-lime-raise-hover: inset 0 ${px(1)} 0 ${wa(45)}, inset 0 ${px(-2)} ${px(2)} ${ba(22)}, 0 ${px(3)} ${px(6)} ${ba(60)}, ${px(4)} ${px(6)} ${px(14)} ${ba(50)};
+  --gy-lime-press: inset ${px(1)} ${px(1)} ${px(3)} ${ba(35)}, inset 0 ${px(1)} 0 ${ba(15)};
+  --gy-raise-lg: inset 0 ${px(1)} 0 ${wa(8)}, inset 0 ${px(-1)} 0 ${ba(22)}, 0 ${px(1)} ${px(2)} ${ba(30)}, ${px(2)} ${px(2)} ${px(6)} ${ba(28)};
+  --gy-raise-lg-hover: inset 0 ${px(1)} 0 ${wa(10)}, inset 0 ${px(-1)} 0 ${ba(22)}, 0 ${px(2)} ${px(4)} ${ba(35)}, ${px(3)} ${px(3)} ${px(8)} ${ba(30)};
+  --gy-pit-sm: inset 0 ${px(1)} 0 ${ba(75)}, inset ${px(2)} ${px(2)} ${px(5)} ${ba(55)}, inset ${px(-1)} ${px(-1)} ${px(3)} ${wa(6)};
+  --gy-elev-color: rgb(0 0 0 / calc(55% * ${S}));
 }
 
 /* ③ 「新会话」→ 青绿胶囊（宿主默认是无底色的 ghost 按钮，不走强调色 token），软拟物凸起，按下时压回去。
    不描边：边缘靠高光与投影勾勒；边框宽度也要归零——只改透明的话背景会延伸到边框下方，底部会露出一线亮边。 */
 [data-slot="sidebar.session.action"] button{
-  background:${LIME}!important;color:${INK}!important;border:0!important;
+  background:${ACCENT}!important;color:${INK}!important;border:0!important;
   border-radius:999px!important;font-weight:700!important;
   box-shadow: var(--gy-lime-raise);
 }
@@ -225,30 +574,30 @@ button[class*='_panelRow'][aria-expanded="true"] *{
 
 /* ⑥ 输入卡 → 凹坑。把轻拟物的「凸起」公式逐项反转（光源在左上）：
    凸起 = 顶边内高光 + 底边内暗线 + 向右下的外投影；凹坑 = 顶边内阴影 + 底边反光 + 投影搬进内部。
-   坑底 --gy-pit-floor 比宿主卡片更深一层（宿主卡片比画布浅，是「浮起的盘子」）。
+   坑底 --gy-pit-floor 比宿主卡片更深一层（宿主卡片比画布浅，是「浮起的盘子」）；深度随 --gy-strength 走，强度 0 回到宿主卡片色。
    未聚焦是浅坑；聚焦时坑底更暗、内阴影更深，像「点进去往里陷」。
    不画外圈焦点环：描边会把坑沿「描」出来，抵消凹陷感（光标本身已是青绿色）；只作用于卡片本身，不影响卡内弹层。 */
 [data-composer-card]{
-  --gy-pit-floor: color-mix(in srgb, var(--dsw-specific-input-major) 94%, #000);
-  --gy-pit-floor-focus: color-mix(in srgb, var(--dsw-specific-input-major) 88%, #000);
+  --gy-pit-floor: ${floor(94, "#000")};
+  --gy-pit-floor-focus: ${floor(88, "#000")};
  --gy-pit-shadow:
-    inset 0 1px 0 rgba(0,0,0,.14), inset 0 -1px 0 #fff,
-    inset 3px 3px 8px rgba(0,0,0,.09), inset -2px -2px 6px rgba(255,255,255,.8);
+    inset 0 ${px(1)} 0 ${ba(14)}, inset 0 ${px(-1)} 0 #fff,
+    inset ${px(3)} ${px(3)} ${px(8)} ${ba(9)}, inset ${px(-2)} ${px(-2)} ${px(6)} ${wa(80)};
  --gy-pit-shadow-focus:
-    inset 0 1px 0 rgba(0,0,0,.22), inset 0 -1px 0 #fff,
-    inset 6px 6px 14px rgba(0,0,0,.17), inset -3px -3px 8px rgba(255,255,255,.9);
+    inset 0 ${px(1)} 0 ${ba(22)}, inset 0 ${px(-1)} 0 #fff,
+    inset ${px(6)} ${px(6)} ${px(14)} ${ba(17)}, inset ${px(-3)} ${px(-3)} ${px(8)} ${wa(90)};
  background-color: var(--gy-pit-floor)!important;
  box-shadow: var(--gy-pit-shadow)!important;
 }
 body[data-ds-dark-theme] [data-composer-card]{
-  --gy-pit-floor: color-mix(in srgb, var(--dsw-specific-input-major) 45%, var(--dsw-alias-bg-base));
-  --gy-pit-floor-focus: color-mix(in srgb, var(--dsw-specific-input-major) 25%, var(--dsw-alias-bg-base));
+  --gy-pit-floor: ${floor(45, "var(--dsw-alias-bg-base)")};
+  --gy-pit-floor-focus: ${floor(25, "var(--dsw-alias-bg-base)")};
  --gy-pit-shadow:
-    inset 0 1px 0 rgba(0,0,0,.6), inset 0 -1px 0 rgba(255,255,255,.05),
-    inset 3px 3px 8px rgba(0,0,0,.35), inset -2px -2px 6px rgba(255,255,255,.04);
+    inset 0 ${px(1)} 0 ${ba(60)}, inset 0 ${px(-1)} 0 ${wa(5)},
+    inset ${px(3)} ${px(3)} ${px(8)} ${ba(35)}, inset ${px(-2)} ${px(-2)} ${px(6)} ${wa(4)};
  --gy-pit-shadow-focus:
-   inset 0 1px 0 rgba(0,0,0,.9), inset 0 -1px 0 rgba(255,255,255,.08),
-   inset 7px 7px 16px rgba(0,0,0,.7), inset -3px -3px 8px rgba(255,255,255,.055);
+   inset 0 ${px(1)} 0 ${ba(90)}, inset 0 ${px(-1)} 0 ${wa(8)},
+   inset ${px(7)} ${px(7)} ${px(16)} ${ba(70)}, inset ${px(-3)} ${px(-3)} ${px(8)} ${wa(5.5)};
 }
 [data-composer-card]:focus-within{
   background-color: var(--gy-pit-floor-focus)!important;
@@ -296,6 +645,84 @@ header[data-window-drag]:has([data-conversation-header-leading]){ /* 顶栏：�
   content: "";position: absolute;left: 0;right: 0;bottom: 100%;height: 12px;
   background: linear-gradient(to top, var(--gy-elev-color), transparent);pointer-events: none;
 }
+
+/* ⑩ 材质预设：按 <body data-gy-material> 重定义 ⑥ 的输入卡变量。默认（clay 黏土）不写规则，直接取 ② ⑥ 的基准值。
+   石板 / 深雕已并入「阴影强度」滑块（0 = 扁平，>100 更重），见 ② 的 --gy-strength；这里只有磨砂。
+   磨砂 = 黏土阴影 + 所有浮在内容之上的面磨砂玻璃，不透明度 / 模糊由设置行滑块写成 --gy-glass-* 变量。 */
+body[data-gy-material="glass"] [data-composer-card]{
+  background-color:color-mix(in srgb, var(--dsw-specific-input-major) calc(var(--gy-glass-composer, 72) * 1%), transparent)!important;
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
+}
+body[data-gy-material="glass"] [data-composer-card]:focus-within{
+  background-color:color-mix(in srgb, var(--dsw-specific-input-major) calc(var(--gy-glass-composer, 72) * .83 * 1%), transparent)!important;
+}
+body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Modal 与设置面板：底色本来就是 bg-layer-2，只做半透明 + 模糊 */
+  background-color:color-mix(in srgb, var(--dsw-alias-bg-layer-2) calc(var(--gy-glass-dialog, 86) * 1%), transparent)!important;
+  /* 对话框的模糊下限 12px：模糊太小时半透明只会让底色变淡 */
+  -webkit-backdrop-filter:blur(max(12px, var(--gy-glass-blur, 16px))) saturate(1.2);backdrop-filter:blur(max(12px, var(--gy-glass-blur, 16px))) saturate(1.2);
+  /* 面板内部的实心面（卡片 / 外观方块 / 分段控件 / 输入框 / 下拉 / 大卡）也跟着透：
+     在容器上把它们的背景 token 重绑为半透明，内部组件按继承取值，不必逐个写选择器。
+     先用 --gy-dialog-solid 存下重绑前的 bg-layer-3（宿主值 = 黛蓝三档面 navy(36)），避免 bg-layer-3 引用自己形成循环 */
+  --gy-dialog-solid:var(--dsw-alias-bg-layer-3);
+  --dsw-alias-bg-module-platform:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * .9 * 1%), transparent);
+  --dsw-alias-settings-card-fill:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * .9 * 1%), transparent);
+  --dsw-alias-bg-layer-1:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * 1%), transparent);
+  --dsw-alias-bg-layer-3:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * 1.1 * 1%), transparent);
+}
+body[data-gy-material="glass"] [class*='_mask'][aria-hidden="true"], /* 设置面板的遮罩 */
+body[data-gy-material="glass"] [role="presentation"] > [class*='_mask']{ /* 宿主 Modal 的遮罩。宿主是 50% 黑，会把底下的内容先压没；磨砂下减到 18%，透出的才是真实内容 */
+  background:rgb(0 0 0 / 18%)!important;
+}
+body[data-gy-material="glass"] [data-sidebar-right-open] [data-dockkit-host="dock"]{ /* 右侧面板：模糊加在随滑入移动的容器上，关闭时不留模糊残影 */
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
+}
+body[data-gy-material="glass"] [data-sidebar-right-open] [class*='_tabHost']:not([class*='_float']){ /* 面板主体（宿主底色 bg-base）换半透明 */
+  background:color-mix(in srgb, var(--dsw-alias-bg-base) calc(var(--gy-glass-panel, 80) * 1%), transparent);
+}
+body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文菜单 / 账户菜单 / 下拉）的材质层：跟随磨砂滑块。黏土模式沿用 ⑦ 的 64% 岩蓝 */
+  background:oklch(from var(--gy-bg, oklch(24% 0.02 240)) 30% c h / calc(var(--gy-glass-menu, 70) * 1%));
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);
+}
+
+/* ⑪ 设置 → 「外观与材质」分区：排版沿用宿主 GeneralSection（h2 + 分组卡片），只用 --dsw-* token */
+.gy-sec{width:100%;min-width:0;color:var(--dsw-alias-label-primary);flex-direction:column;gap:28px;padding:8px 0;display:flex}
+.gy-sec-title{margin:0;font-size:22px;font-weight:500;line-height:28px;letter-spacing:-.01em}
+.gy-sec-group{flex-direction:column;gap:10px;min-width:0;display:flex}
+.gy-sec-label{margin:0;font-size:14px;font-weight:400;line-height:22px;color:var(--dsw-alias-label-primary)}
+.gy-sec-card{border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);min-width:0;padding:16px}
+/* 材质卡内部：说明 + chip 一行，滑块在下方 */
+.gy-mat{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gy-mat-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.gy-mat-desc{min-width:0;flex:1 1 240px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.gy-mat-chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.gy-mat-chip{box-sizing:border-box;padding:4px 12px;border:.5px solid transparent;border-radius:999px;background:var(--dsw-alias-bg-module-platform);font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);cursor:pointer}
+@media (hover:hover){.gy-mat-chip:hover:not(.gy-mat-active){background:var(--dsw-alias-interactive-bg-hover)}}
+.gy-mat-chip.gy-mat-active{background:var(--dsw-alias-appearance-selected-fill);border-color:var(--dsw-alias-appearance-selected-border);font-weight:500}
+/* 滑块：标签 / 滑块 / 读数三栏，自适应换行 */
+.gy-mat-sliders{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:8px 24px}
+.gy-mat-slider{display:grid;grid-template-columns:auto minmax(0, 1fr) auto;align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.gy-mat-slider input[type=range]{width:100%;margin:0;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}
+.gy-mat-slider output{min-width:3.5em;text-align:right;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
+/* 配色：标签 + 取色器 + 十六进制文本框 */
+.gy-color-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px 24px}
+.gy-color-field{display:grid;grid-template-columns:auto 28px minmax(0, 1fr);align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);cursor:pointer}
+.gy-color-swatch{position:relative;width:28px;height:28px;border-radius:var(--dsw-radius-sm);border:.5px solid var(--dsw-alias-border-l3);overflow:hidden}
+.gy-color-swatch input[type=color]{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);border:0;padding:0;cursor:pointer}
+.gy-color-hex{box-sizing:border-box;width:100%;height:28px;padding:0 10px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
+.gy-color-hex:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}
+/* 配色：预设下拉 + 锁定态 */
+.gy-color-preset{display:inline-flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);flex:none}
+.gy-color-preset select{height:28px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);cursor:pointer}
+.gy-color-preset select:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}
+.gy-color-locked{opacity:.55;cursor:default}
+.gy-color-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
+/* 顶栏预设切换器：色点 + 名称 + 透明原生 select 覆盖整体点击 */
+.gy-switch{position:relative;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;border:.5px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-button-floating-fill);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;cursor:pointer;white-space:nowrap}
+.gy-switch:hover{background:var(--dsw-alias-button-floating-hover)}
+.gy-switch-dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 .5px rgba(255,255,255,.25) inset}
+.gy-switch-name{max-width:88px;overflow:hidden;text-overflow:ellipsis}
+.gy-switch-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+.gy-switch:focus-within{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}
 `;
 
    /**
@@ -313,17 +740,57 @@ header[data-window-drag]:has([data-conversation-header-leading]){ /* 顶栏：�
    }
 
     return {
-      inject: ['theme'],
+      inject: ['theme', 'slots', 'locale'],
       /**
-       * 挂载：叠 token 覆盖层 + 组件级样式。
+       * 挂载：叠 token 覆盖层 + 组件级样式 + 材质预设（应用持久化值、注册设置行）。
        * 静态客户端插件不在宿主 guardedTheme 的自动清理范围内，overrideTokens 的 disposer
        * 必须自己挂到 ctx.effect，否则禁用后 --dsw-* token 会永久残留在 body 上。
-       * @param {object} ctx 注入了 theme 服务的上下文。
+       * @param {object} ctx 注入了 theme / slots / locale 服务的上下文。
        */
       apply(ctx) {
-       const disposeTokens = ctx.theme.overrideTokens(PKG, TOKENS);
+        const disposeTokens = ctx.theme.overrideTokens(PKG, TOKENS);
         ctx.effect(() => () => { disposeTokens(); });
-       mountStyle(ctx);
+        mountStyle(ctx);
+
+        /* 材质 / 阴影强度 / 磨砂参数：立即应用持久化的值；跨标签页用 storage 事件同步；
+           释放时只清理本实例写入的变量（实例标记 OWNER），避免 HMR 时新旧实例互相抹掉 */
+        applyMaterial(readMaterial());
+        applyStrength(readStrength());
+        applyGlass(readGlass());
+        applyColors(readColors());
+        const onStorage = (event) => {
+          if (event.key === MATERIAL_KEY || event.key === null) applyMaterial(readMaterial());
+          if (event.key === STRENGTH_KEY || event.key === null) applyStrength(readStrength());
+          if (event.key === GLASS_KEY || event.key === null) applyGlass(readGlass());
+          if (event.key === COLOR_KEY || event.key === null) applyColors(readColors());
+        };
+        window.addEventListener('storage', onStorage);
+        ctx.effect(() => () => {
+          window.removeEventListener('storage', onStorage);
+          document.body.removeAttribute('data-gy-material');
+          if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
+            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-bg']) {
+              document.body.style.removeProperty(name);
+            }
+          }
+        });
+
+        /* 设置里单开一个「外观与材质」分区（settings.section）：order 15 排在通用设置（0）、模型（10）之后。
+           settings.section 不像 settings.general.item 那样自动注入 locale 座位：label 用 thunk 跟随语言，
+           组件的 t 通过注册项的 inject 显式传入（宿主 agent-presets 分区也是这么做的） */
+        ctx.effect(() => ctx.locale.register(MATERIAL_NS, MATERIAL_DICTS));
+        const t = ctx.locale.bind(MATERIAL_NS);
+        ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section', id: 'gy-material', order: 15, label: () => t('material.title'),
+          inject: () => ({ t }), // inject 必须是「返回 props 的函数」，传普通对象会被 slots 层静默跳过（组件不渲染）
+        }, MaterialRow));
+
+        /* 顶栏右上角的预设切换器：挂在会话标题栏右侧工具区（list slot，session 作用域）。order -5 排在
+           better-sidebar 的按钮之前；inject 必须是返回 props 的函数（settings.section 同理）。 */
+        ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+          name: 'conversation.session.header.utilities', id: 'gy-preset-switch', order: -5, locale: MATERIAL_NS,
+          inject: () => ({ t }),
+        }, PresetSwitcher));
       },
     };
   },
