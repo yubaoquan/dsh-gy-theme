@@ -314,7 +314,7 @@ window.__ModuleLoader__.load({
        第三方写不进去，参考插件 dsh-ui-appearance 也是这么做的），通过 <body data-gy-material> 切换 CSS ⑩。 ---------- */
     const MATERIAL_KEY = 'dsh-gy-theme.material';            // localStorage 键
     const MATERIAL_NS = 'gy-theme.settings';                 // 设置行词典命名空间
-    const MATERIAL_IDS = ['clay', 'glass'];                  // 黏土 / 磨砂（石板 = 强度 0，深雕 = 强度 >100，已并入滑块）
+    const MATERIAL_IDS = ['clay', 'glass', 'ambient'];       // 黏土 / 磨砂 / 氛围（主界面半透明 + 氛围层）
     const MATERIAL_DICTS = {
       zh: {
         'material.title': '外观与材质',
@@ -323,7 +323,9 @@ window.__ModuleLoader__.load({
         'color.preset': '预设方案', 'color.custom': '自定义', 'color.accent': '主前景色', 'color.bg': '主背景色',
         'color.lockedNote': '预设下颜色已锁定；选「自定义」后可编辑前景色与背景色。',
         'preset.mungbean': '绿豆', 'preset.mist': '黛蓝', 'preset.cinnabar': '朱砂', 'preset.petal': '桃夭', 'preset.ripple': '天青', 'preset.sage': '竹青', 'preset.stone': '赭石', 'preset.lapis': '青金', 'preset.amber': '琥珀', 'preset.lavender': '青莲', 'preset.mint': '草色', 'preset.tangerine': '橙黄', 'preset.silverrose': '银红', 'preset.dawn': '粉霞', 'preset.osmanthus': '轻黄',
-        'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
+        'material.clay': '黏土', 'material.glass': '磨砂', 'material.ambient': '氛围', 'material.strength': '阴影强度',
+        'material.ambient.amount': '氛围浓度',
+        'material.ambient.desc': '主界面半透明：画布、侧栏与面板透出底层的氛围光（颜色跟随当前预设）。',
         'material.glass.composer': '输入框不透明度', 'material.glass.dialog': '对话框不透明度',
        'material.glass.panel': '右侧面板不透明度', 'material.glass.blur': '模糊半径',
         'material.glass.menu': '菜单不透明度',
@@ -335,7 +337,9 @@ window.__ModuleLoader__.load({
         'color.preset': 'Preset', 'color.custom': 'Custom', 'color.accent': 'Accent color', 'color.bg': 'Background color',
         'color.lockedNote': 'Colors are locked to the preset; pick Custom to edit them.',
         'preset.mungbean': 'Mung Bean', 'preset.mist': 'Mist', 'preset.cinnabar': 'Cinnabar', 'preset.petal': 'Petal', 'preset.ripple': 'Ripple', 'preset.sage': 'Sage', 'preset.stone': 'Stone', 'preset.lapis': 'Lapis', 'preset.amber': 'Amber', 'preset.lavender': 'Lavender', 'preset.mint': 'Mint', 'preset.tangerine': 'Tangerine', 'preset.silverrose': 'Silver Rose', 'preset.dawn': 'Dawn', 'preset.osmanthus': 'Osmanthus',
-        'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.strength': 'Shadow strength',
+        'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.ambient': 'Ambient', 'material.strength': 'Shadow strength',
+        'material.ambient.amount': 'Ambient strength',
+        'material.ambient.desc': 'Semi-transparent main surfaces: canvas, sidebar and panels reveal an ambient glow underneath that follows the current preset.',
         'material.glass.composer': 'Composer opacity', 'material.glass.dialog': 'Dialog opacity',
        'material.glass.panel': 'Right panel opacity', 'material.glass.blur': 'Blur radius',
         'material.glass.menu': 'Menu opacity',
@@ -366,6 +370,35 @@ window.__ModuleLoader__.load({
     const STRENGTH_KEY = 'dsh-gy-theme.strength';
     const STRENGTH_DEFAULT = 100;
     const strengthListeners = new Set();
+
+    /* ---------- 氛围浓度：0–100（%），写成 <body> 上的 --gy-ambient；只在材质为 ambient 时生效 ---------- */
+    const AMBIENT_KEY = 'dsh-gy-theme.ambient';
+    const AMBIENT_DEFAULT = 60;
+    const ambientListeners = new Set();
+
+    /** 读取氛围浓度（0–100 的整数），无效取默认。 @returns {number} */
+    function readAmbient() {
+      try {
+        const raw = localStorage.getItem(AMBIENT_KEY);
+        if (raw === null || raw.trim() === '') return AMBIENT_DEFAULT;
+        const v = Number(raw);
+        return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : AMBIENT_DEFAULT;
+      } catch { return AMBIENT_DEFAULT; }
+    }
+
+    /** 写入 --gy-ambient 并通知订阅者。 @param {number} v 0–100 */
+    function applyAmbient(v) {
+      document.body.style.setProperty('--gy-glass-owner', OWNER);
+      document.body.style.setProperty('--gy-ambient', String(v / 100));
+      for (const fn of ambientListeners) fn(v);
+    }
+
+    /** 更新氛围浓度：立即应用并持久化。 @param {number} v 0–100 */
+    function setAmbient(v) {
+      applyAmbient(v);
+      try { localStorage.setItem(AMBIENT_KEY, String(v)); } catch { /* 不可写时仅本次会话生效 */ }
+    }
+
 
     /** 读取阴影强度（0–200 的整数），无效取默认。 @returns {number} */
     function readStrength() {
@@ -446,14 +479,16 @@ window.__ModuleLoader__.load({
       const [current, setCurrent] = React.useState(readMaterial);
       const [glass, setGlassState] = React.useState(readGlass);
       const [strength, setStrengthState] = React.useState(readStrength);
+      const [ambient, setAmbientState] = React.useState(readAmbient);
       const [colors, setColorsState] = React.useState(readColors);
       React.useEffect(() => {
         const onMaterial = (id) => setCurrent(id);
         const onGlass = (g) => setGlassState({ ...g });
         const onStrength = (v) => setStrengthState(v);
+        const onAmbient = (v) => setAmbientState(v);
         const onColors = (c) => setColorsState({ ...c });
-        materialListeners.add(onMaterial); glassListeners.add(onGlass); strengthListeners.add(onStrength); colorListeners.add(onColors);
-        return () => { materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors); };
+        materialListeners.add(onMaterial); glassListeners.add(onGlass); strengthListeners.add(onStrength); colorListeners.add(onColors); ambientListeners.add(onAmbient);
+        materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors); ambientListeners.delete(onAmbient);
       }, []);
       const slider = (s, value, onInput) => h('label', { key: s.key, className: 'gy-mat-slider' },
         h('span', null, t(s.label)),
@@ -471,7 +506,15 @@ window.__ModuleLoader__.load({
             h('div', { className: 'gy-mat-desc' }, t('material.desc')),
             h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.material') }, MATERIAL_IDS.map(chip))),
           h('div', { className: 'gy-mat-sliders' },
-            slider({ key: 'strength', label: 'material.strength', min: 0, max: 200, unit: '%' }, strength, setStrength))));
+              slider({ key: 'strength', label: 'material.strength', min: 0, max: 200, unit: '%' }, strength, setStrength))));
+      const ambientCard = current === 'ambient'
+        ? h('section', { className: 'gy-sec-group' },
+            h('h3', { className: 'gy-sec-label' }, t('material.ambient')),
+            h('div', { className: 'gy-sec-card gy-mat' },
+              h('div', { className: 'gy-mat-desc' }, t('material.ambient.desc')),
+              h('div', { className: 'gy-mat-sliders' },
+                slider({ key: 'ambient', label: 'material.ambient.amount', min: 0, max: 100, unit: '%' }, ambient, setAmbient))))
+        : null;
       const isCustom = colors.preset === 'custom';
       const colorCard = h('section', { className: 'gy-sec-group' },
         h('h3', { className: 'gy-sec-label' }, t('color.title')),
@@ -495,7 +538,7 @@ window.__ModuleLoader__.load({
         : null;
       return h('div', { className: 'gy-sec' },
         h('h2', { className: 'gy-sec-title' }, t('material.title')),
-        materialCard, colorCard, frostedCard);
+        materialCard, current === 'ambient' ? ambientCard : null, colorCard, frostedCard);
     }
 
 
@@ -670,6 +713,36 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
   --dsw-alias-bg-layer-3:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * 1.1 * 1%), transparent);
 }
 body[data-gy-material="glass"] [class*='_mask'][aria-hidden="true"], /* 设置面板的遮罩 */
+/* ⑫ 氛围材质：主界面半透明。body::before 是铺满视口的氛围层（前景色微光在左上、背景色提亮在右下，随预设变色），
+   各面改成半透明后透出它。浓度 --gy-ambient 同时控制氛围层亮度与各面的透明程度。 */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70% 55% at 8% 0%, color-mix(in srgb, var(--gy-accent, #84c840) calc(var(--gy-ambient, .6) * 45%), transparent), transparent 72%),
+    radial-gradient(60% 65% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(24% + var(--gy-ambient, .6) * 36%) c h), transparent 72%),
+    var(--gy-bg, oklch(24% 0.02 240));
+  opacity:1;
+}
+body[data-gy-material="ambient"]{
+  --gy-face: calc(100% - var(--gy-ambient, .6) * 60%); /* 画布 / 面层：透 0–60% */
+  --gy-face-side: calc(100% - var(--gy-ambient, .6) * 35%); /* 侧栏 / 顶栏：透得更少，保持「浮起」层次 */
+  --dsw-alias-bg-base: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 24% c h / calc(var(--gy-face) * 1%));
+  --dsw-specific-sidebar-fill: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 22% c h / calc(var(--gy-face-side) * 1%));
+  --dsw-alias-bg-layer-1: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 28% c h / calc(var(--gy-face) * 1%));
+  --dsw-alias-bg-layer-2: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h / calc(var(--gy-face) * 1%));
+  --dsw-alias-bg-layer-3: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 36% c h / calc(var(--gy-face) * 1%));
+  --dsw-specific-input-major: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h / calc(var(--gy-face) * 1%));
+  --dsw-alias-card-fill: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 28% c h / calc(var(--gy-face) * 1%));
+}
+body[data-ds-dark-theme][data-gy-material="ambient"] [data-composer-card]{ /* 输入坑底也要透，否则坑在半透明画布上会像贴纸 */
+  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h / calc(var(--gy-face) * 1%));
+  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 25% c h / calc(var(--gy-face) * 1%));
+}
+body:not([data-ds-dark-theme])[data-gy-material="ambient"] [data-composer-card]{
+  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 94% c h / calc(var(--gy-face) * 1%));
+  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 88% c h / calc(var(--gy-face) * 1%));
+}
+
 body[data-gy-material="glass"] [role="presentation"] > [class*='_mask']{ /* 宿主 Modal 的遮罩。宿主是 50% 黑，会把底下的内容先压没；磨砂下减到 18%，透出的才是真实内容 */
   background:rgb(0 0 0 / 18%)!important;
 }
@@ -756,11 +829,13 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
            释放时只清理本实例写入的变量（实例标记 OWNER），避免 HMR 时新旧实例互相抹掉 */
         applyMaterial(readMaterial());
         applyStrength(readStrength());
+        applyAmbient(readAmbient());
         applyGlass(readGlass());
         applyColors(readColors());
         const onStorage = (event) => {
           if (event.key === MATERIAL_KEY || event.key === null) applyMaterial(readMaterial());
           if (event.key === STRENGTH_KEY || event.key === null) applyStrength(readStrength());
+          if (event.key === AMBIENT_KEY || event.key === null) applyAmbient(readAmbient());
           if (event.key === GLASS_KEY || event.key === null) applyGlass(readGlass());
           if (event.key === COLOR_KEY || event.key === null) applyColors(readColors());
         };
@@ -769,7 +844,7 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
           window.removeEventListener('storage', onStorage);
           document.body.removeAttribute('data-gy-material');
           if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
-            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-bg']) {
+            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg', '--gy-ambient']) {
               document.body.style.removeProperty(name);
             }
           }
