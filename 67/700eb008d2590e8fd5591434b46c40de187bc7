@@ -1,0 +1,28 @@
+README.md
+  h_cfd95617298167 2-89
+client.js
+  h_cfd95617298167 1-330
+cordis.patch.yml
+  h_cfd95617298167 1-5
+icon.svg
+  h_cfd95617298167 1-4
+index.js
+  h_cfd95617298167 1-6
+locale/en.json
+  h_cfd95617298167 1-6
+locale/zh.json
+  h_cfd95617298167 1-6
+package.json
+  h_cfd95617298167 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67700eb008d2590e8fd5591434b46c40de187bc7",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
