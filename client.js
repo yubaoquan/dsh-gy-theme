@@ -728,15 +728,16 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 }
 
 /* ⑪ 设置 → 「外观与材质」分区：排版沿用宿主 GeneralSection（h2 + 分组卡片），只用 --dsw-* token */
-.gy-sec{width:100%;min-width:0;color:var(--dsw-alias-label-primary);padding:8px 0} /* 用块级布局而不是 flex：宿主内容区是满高的 grid，flex 会把剩余高度分给 gap，卡片之间出现大段空白 */
+.gy-sec{width:100%;min-width:0;height:auto;color:var(--dsw-alias-label-primary);padding:8px 0} /* 块级布局：宿主内容区是满高的 grid，flex 会把剩余高度分给 gap */
 .gy-sec-title{margin:0;font-size:22px;font-weight:500;line-height:28px;letter-spacing:-.01em}
 .gy-sec-group{flex-direction:column;gap:10px;min-width:0;display:flex;margin-bottom:28px}
 .gy-sec-label{margin:0;font-size:14px;font-weight:400;line-height:22px;color:var(--dsw-alias-label-primary)}
 .gy-sec-card{border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);min-width:0;padding:16px}
 /* 材质卡内部：说明 + chip 一行，滑块在下方 */
-.gy-mat{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gy-mat{display:flex;flex-direction:column;gap:14px;min-width:0;height:auto;align-self:flex-start}
 .gy-mat-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
-.gy-mat-desc{min-width:0;flex:1 1 240px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.gy-mat-desc{min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.gy-mat-head .gy-mat-desc{flex:1 1 240px} /* 只有在 head 行里才横向撑满；单独放卡片里时不要拉伸 */
 .gy-mat-chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
 .gy-mat-chip{box-sizing:border-box;padding:4px 12px;border:.5px solid transparent;border-radius:999px;background:var(--dsw-alias-bg-module-platform);font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);cursor:pointer}
 @media (hover:hover){.gy-mat-chip:hover:not(.gy-mat-active){background:var(--dsw-alias-interactive-bg-hover)}}
