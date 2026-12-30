@@ -7,7 +7,7 @@
  *   3. 同一段 <style> 里的一套轻拟物质感：「新会话」青绿胶囊与输入坑内两个圆键凸起，
  *      当前会话 / 当前页与输入卡是凹坑；左右侧栏、顶栏与左栏的按钮区 / 账号栏是高出来的板块（边缘投影）；
  *      其余行与按钮保持宿主原样。
- *   4. 设置 → 通用 里的「材质预设」行：黏土 / 磨砂两种材质 + 阴影强度滑块（0 为扁平），磨砂另有不透明度与模糊滑块。
+ *   4. 设置 → 通用 里的「材质预设」行：黏土 / 磨砂两种材质 + 阴影强度滑块（0 为扁平），磨砂另有透明度与模糊滑块。
  *      值存 localStorage（宿主设置网关不对第三方开放），通过 <body data-gy-material> 与 --gy-strength / --gy-glass-* 变量生效。
  *
  * 不渲染 React 组件，不改字体与布局；几何改动只有「新会话」按钮的胶囊圆角。
@@ -319,16 +319,16 @@ window.__ModuleLoader__.load({
       zh: {
         'material.title': '外观与材质',
         'material.material': '材质', 'material.frosted': '磨砂玻璃',
-        'material.desc': '磨砂 = 浮在内容之上的面变成磨砂玻璃；透明度在下方统一调整（含主界面）。',
+        'material.desc': '磨砂 = 浮在内容之上的面变成磨砂玻璃；透明度在下方统一调整（含主界面），数值越高越透明。',
         'color.title': '配色', 'color.desc': '主前景色是强调色（按钮、链接、选中态）；主背景色决定整个界面的底色调。预设取自 dsh-bloom-theme 的莫兰迪配色，深浅两套前景色都按对比度校准过。',
         'color.preset': '预设方案', 'color.custom': '自定义', 'color.accent': '主前景色', 'color.bg': '主背景色',
         'color.lockedNote': '预设下颜色已锁定；选「自定义」后可编辑前景色与背景色。',
         'preset.mungbean': '绿豆', 'preset.mist': '黛蓝', 'preset.cinnabar': '朱砂', 'preset.petal': '桃夭', 'preset.ripple': '天青', 'preset.sage': '竹青', 'preset.stone': '赭石', 'preset.lapis': '青金', 'preset.amber': '琥珀', 'preset.lavender': '青莲', 'preset.mint': '草色', 'preset.tangerine': '橙黄', 'preset.silverrose': '银红', 'preset.dawn': '粉霞', 'preset.osmanthus': '轻黄',
         'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
-        'material.glass.composer': '输入框不透明度', 'material.glass.dialog': '对话框不透明度',
-       'material.glass.panel': '右侧面板不透明度', 'material.glass.blur': '模糊半径',
-        'material.glass.main': '主界面不透明度', 'material.glass.main.desc': '画布、侧栏与面板透出底层的氛围光（颜色跟随当前预设）。',
-        'material.glass.menu': '菜单不透明度',
+        'material.glass.composer': '输入框透明度', 'material.glass.dialog': '对话框透明度',
+        'material.glass.panel': '右侧面板透明度', 'material.glass.blur': '模糊半径',
+        'material.glass.main': '主界面透明度', 'material.glass.main.desc': '画布、侧栏与面板透出底层的氛围光（颜色跟随当前预设）；数值越高越透明，0% 完全不透明。',
+        'material.glass.menu': '菜单透明度',
       },
       en: {
         'material.title': 'Appearance & material',
@@ -338,11 +338,11 @@ window.__ModuleLoader__.load({
         'color.lockedNote': 'Colors are locked to the preset; pick Custom to edit them.',
         'preset.mungbean': 'Mung Bean', 'preset.mist': 'Mist', 'preset.cinnabar': 'Cinnabar', 'preset.petal': 'Petal', 'preset.ripple': 'Ripple', 'preset.sage': 'Sage', 'preset.stone': 'Stone', 'preset.lapis': 'Lapis', 'preset.amber': 'Amber', 'preset.lavender': 'Lavender', 'preset.mint': 'Mint', 'preset.tangerine': 'Tangerine', 'preset.silverrose': 'Silver Rose', 'preset.dawn': 'Dawn', 'preset.osmanthus': 'Osmanthus',
         'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.strength': 'Shadow strength',
-        'material.desc': 'Frosted turns floating surfaces into frosted glass; opacity for every surface, including the main one, is adjusted below.',
-        'material.glass.composer': 'Composer opacity', 'material.glass.dialog': 'Dialog opacity',
-       'material.glass.panel': 'Right panel opacity', 'material.glass.blur': 'Blur radius',
-        'material.glass.main': 'Main surface opacity', 'material.glass.main.desc': 'Canvas, sidebar and panels reveal an ambient glow underneath that follows the current preset.',
-        'material.glass.menu': 'Menu opacity',
+        'material.desc': 'Frosted turns floating surfaces into frosted glass; transparency for every surface, including the main one, is adjusted below — higher values are more transparent.',
+        'material.glass.composer': 'Composer transparency', 'material.glass.dialog': 'Dialog transparency',
+        'material.glass.panel': 'Right panel transparency', 'material.glass.blur': 'Blur radius',
+        'material.glass.main': 'Main surface transparency', 'material.glass.main.desc': 'Canvas, sidebar and panels reveal an ambient glow underneath that follows the current preset; higher values are more transparent and 0% is fully opaque.',
+        'material.glass.menu': 'Menu transparency',
       },
     };
     const materialListeners = new Set();
@@ -397,9 +397,9 @@ window.__ModuleLoader__.load({
 
     /* ---------- 磨砂参数（只在材质为 glass 时生效）：四个滑块，存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
     const GLASS_KEY = 'dsh-gy-theme.glass';
-    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, main: 100, blur: 16 }; // main = 100 表示主界面不透明
+    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, main: 100, blur: 16 }; // 存储与 CSS 沿用不透明度：main = 100 表示主界面不透明
     const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], main: [0, 100], blur: [0, 30] };
-    /** 滑块定义：key、文案键、范围、单位 */
+    /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     const GLASS_SLIDERS = [
       { key: 'composer', label: 'material.glass.composer', min: 0, max: 100, unit: '%' },
       { key: 'dialog', label: 'material.glass.dialog', min: 0, max: 100, unit: '%' },
@@ -409,6 +409,11 @@ window.__ModuleLoader__.load({
       { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' },
     ];
     const glassListeners = new Set();
+
+    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'panel'|'menu'|'main'|'blur'} key @param {number} value @returns {number} */
+    function toggleGlassValue(key, value) {
+      return key === 'blur' ? value : 100 - value;
+    }
 
     /** 读取磨砂参数：逐字段校验并夹到范围内，损坏 / 缺失取默认。 @returns {Record<string, number>} */
     function readGlass() {
@@ -501,8 +506,8 @@ window.__ModuleLoader__.load({
         ? h('section', { className: 'gy-sec-group' },
             h('h3', { className: 'gy-sec-label' }, t('material.frosted')),
             h('div', { className: 'gy-sec-card gy-mat' },
-              h('div', { className: 'gy-mat-desc' }, t('material.glass.main.desc')),
-              h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, glass[s.key], (v) => setGlass({ [s.key]: v }))))))
+        h('div', { className: 'gy-mat-desc' }, t('material.glass.main.desc')),
+        h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) }))))))
         : null;
       return h('div', { className: 'gy-sec' },
         h('h2', { className: 'gy-sec-title' }, t('material.title')),
@@ -681,13 +686,15 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
   --dsw-alias-bg-layer-3:color-mix(in srgb, var(--gy-dialog-solid) calc(var(--gy-glass-dialog, 86) * 1.1 * 1%), transparent);
 }
 body[data-gy-material="glass"] [class*='_mask'][aria-hidden="true"], /* 设置面板的遮罩 */
-/* ⑫ 主界面半透明（磨砂模式下由「主界面不透明度」滑块控制）。氛围层常驻画在 html 背景上——
+/* ⑫ 主界面半透明（磨砂模式下由「主界面透明度」滑块控制）。氛围层常驻画在 html 背景上——
    html 是最底层不会被盖住；主界面不透明时被各面盖住看不见，透明时才露出来。 */
+/* 氛围层必须比画布底色亮得多，透出来才看得见：基底比 bg 亮一档（40%），左上青绿核心 100% 不透明，
+   范围放大到覆盖侧栏顶部（半径 60%×55%），右下用前景色提亮到 70%。 */
 html{
   background:
-    radial-gradient(50% 45% at 8% 0%, var(--gy-accent, #84c840) 0%, transparent 60%),
-    radial-gradient(55% 60% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 65%),
-    var(--gy-bg, oklch(24% 0.02 240))!important;
+    radial-gradient(60% 55% at 10% 0%, var(--gy-accent, #84c840) 0%, color-mix(in srgb, var(--gy-accent, #84c840) 35%, transparent) 40%, transparent 75%),
+    radial-gradient(65% 70% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 70%),
+    oklch(from var(--gy-bg, oklch(24% 0.02 240)) 40% c h)!important;
   background-attachment:fixed!important;
 }
 body{ background-color:transparent!important; } /* body 自己的底色透明，让氛围层能透出来 */
