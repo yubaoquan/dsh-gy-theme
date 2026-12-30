@@ -1,0 +1,5 @@
+# dsh-gy-theme —— 青柠高亮皮肤。
+# 只插入一行皮肤插件；客户端半边在页面加载时叠一层强调色 token，整页刷新即可生效。
+- insert:
+    - id: gy-theme
+      name: 'dsh-gy-theme'

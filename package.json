@@ -1,0 +1,51 @@
+{
+  "name": "dsh-gy-theme",
+  "version": "0.1.0",
+  "description": "GY Theme：把 DeepSeek Harness 的强调色换成荧光青柠高亮（配色参考 dsh-fairy-zzz）。只改颜色，跟随深浅色，不含其他功能。",
+  "type": "module",
+  "license": "MIT",
+  "author": "Jerry Yu",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yubaoquan/dsh-gy-theme.git"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "theme",
+    "skin",
+    "lime"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.4.1-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  }
+}
