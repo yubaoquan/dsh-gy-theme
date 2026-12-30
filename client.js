@@ -350,7 +350,7 @@ window.__ModuleLoader__.load({
 
     /** 读取持久化的材质 id；缺失或无效时回落到 clay（黏土）。 @returns {string} */
     function readMaterial() {
-      try { let v = localStorage.getItem(MATERIAL_KEY); if (v === 'ambient') v = 'glass'; return MATERIAL_IDS.includes(v) ? v : 'clay'; } catch { return 'clay'; } // 'ambient' 是旧版 key，迁移到磨砂
+      try { let v = localStorage.getItem(MATERIAL_KEY); if (v === 'ambient') v = 'glass'; return MATERIAL_IDS.includes(v) ? v : 'clay'; } catch { return 'clay'; } // 'ambient' 是旧版 key，迁移到磨砂 // 'ambient' 是旧版 key，迁移到磨砂
     }
 
     /** 把材质写到 <body data-gy-material>（CSS ⑩ 据此切换规则）并通知订阅者。 @param {string} id 材质 id */
@@ -683,8 +683,8 @@ body[data-gy-material="glass"] [class*='_mask'][aria-hidden="true"], /* 设置�
    html 是最底层不会被盖住；主界面不透明时被各面盖住看不见，透明时才露出来。 */
 html{
   background:
-    radial-gradient(70% 55% at 8% 0%, color-mix(in srgb, var(--gy-accent, #84c840) 45%, transparent), transparent 72%),
-    radial-gradient(60% 65% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 60% c h), transparent 72%),
+    radial-gradient(50% 45% at 8% 0%, var(--gy-accent, #84c840) 0%, transparent 60%),
+    radial-gradient(55% 60% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 65%),
     var(--gy-bg, oklch(24% 0.02 240))!important;
   background-attachment:fixed!important;
 }
@@ -726,9 +726,9 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 }
 
 /* ⑪ 设置 → 「外观与材质」分区：排版沿用宿主 GeneralSection（h2 + 分组卡片），只用 --dsw-* token */
-.gy-sec{width:100%;min-width:0;color:var(--dsw-alias-label-primary);flex-direction:column;gap:28px;padding:8px 0;display:flex}
+.gy-sec{width:100%;min-width:0;color:var(--dsw-alias-label-primary);padding:8px 0} /* 用块级布局而不是 flex：宿主内容区是满高的 grid，flex 会把剩余高度分给 gap，卡片之间出现大段空白 */
 .gy-sec-title{margin:0;font-size:22px;font-weight:500;line-height:28px;letter-spacing:-.01em}
-.gy-sec-group{flex:none;flex-direction:column;gap:10px;min-width:0;display:flex} /* flex:none：防止在纵向 flex 的分区里被拉伸填满 */
+.gy-sec-group{flex-direction:column;gap:10px;min-width:0;display:flex;margin-bottom:28px}
 .gy-sec-label{margin:0;font-size:14px;font-weight:400;line-height:22px;color:var(--dsw-alias-label-primary)}
 .gy-sec-card{border:.5px solid var(--dsw-alias-settings-card-stroke);border-radius:var(--dsw-radius-xl);background:var(--dsw-alias-settings-card-fill);min-width:0;padding:16px}
 /* 材质卡内部：说明 + chip 一行，滑块在下方 */
