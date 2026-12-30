@@ -892,19 +892,28 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
    渐变在露出画布的区域可见；不再提供「主界面透明度」滑块（原先靠把各面挖成半透明让 html 上的渐变透上来）。 */
 html{ background:var(--gy-bg, oklch(24% 0.02 240))!important; } /* html 回到纯背景色：渐变改由画布承担 */
 body{ background-color:transparent!important; }
-/* 氛围层左上微光取当前预设的前景色：深色用 --gy-accent，浅色用 --gy-accent-light（预设为浅色校准过的那一档，
-  /* 氛围光斑：中心在 data-gy-ambient-dir 指定的角（下方四条规则），半径缩到约一半（48%×42%）避免铺满整个画布。
-     强度 --gy-ambient-strength（0–1）是光斑的混合占比：0 = 全透明（纯深色），1 = 中心处光斑色占 50%（一半一半）。
-     三档浓度按 100% / 52% / 19% 衰减，让边缘自然过渡。 */
+/* 光斑所在角（必须在 --gy-ambient 之前声明：同一元素上自定义属性按声明顺序求值，后面才定义的变量在前面引用时会失效）：
+   tl 左上 / tr 右上 / bl 左下 / br 右下，光从这个角向对角过渡 */
+body[data-gy-material="glass"][data-gy-ambient-dir="tl-br"]{ --gy-ambient-pos: 0% 0%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="tr-bl"]{ --gy-ambient-pos: 100% 0%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="bl-tr"]{ --gy-ambient-pos: 0% 100%; }
+body[data-gy-material="glass"][data-gy-ambient-dir="br-tl"]{ --gy-ambient-pos: 100% 100%; }
+body[data-gy-material="glass"]{
+  --gy-ambient-pos: 100% 0%; /* 默认右上（上方四条方向规则特异性更高，会覆盖这条） */
+  /* 光斑颜色必须在 --gy-ambient 之前声明：--gy-ambient 里的 rgb(from var(--gy-ambient-glow) …) 在属性求值阶段解析，
+     若此时 glow 还未声明会解析为空，整条 --gy-ambient 变为 invalid（自定义属性对 var() 的无效是连锁的）。
+     深色用 --gy-accent，浅色由下方单独规则覆盖为 --gy-accent-light（预设为浅色校准过的那一档，与按钮 / 链接同一套）。 */
+  --gy-ambient-glow: var(--gy-accent, #84c840);
+  /* 氛围光斑：中心在 data-gy-ambient-dir 指定的角（见上方四条规则），半径约一半（48%×42%）避免铺满整个画布。
+     强度 --gy-ambient-strength（0–1）控制三档 alpha：0 → 全透明（纯深色），1 → 中心处光斑色占 50%（一半一半）。
+     alpha 处可以用 calc：rgb(from … / calc(.5 * var(…))) 是合法的；color-mix 的百分比参数则不接受 calc。 */
   --gy-ambient:
-    radial-gradient(48% 42% at var(--gy-ambient-pos, 100% 0%),
-      color-mix(in srgb, var(--gy-ambient-glow) calc(50% * var(--gy-ambient-strength, 1)), transparent) 0%,
-      color-mix(in srgb, var(--gy-ambient-glow) calc(26% * var(--gy-ambient-strength, 1)), transparent) 38%,
-      color-mix(in srgb, var(--gy-ambient-glow) calc(9.5% * var(--gy-ambient-strength, 1)), transparent) 70%,
+    radial-gradient(48% 42% at var(--gy-ambient-pos),
+      rgb(from var(--gy-ambient-glow) r g b / calc(.5 * var(--gy-ambient-strength, 1))) 0%,
+      rgb(from var(--gy-ambient-glow) r g b / calc(.26 * var(--gy-ambient-strength, 1))) 38%,
+      rgb(from var(--gy-ambient-glow) r g b / calc(.095 * var(--gy-ambient-strength, 1))) 70%,
       transparent 100%),
     radial-gradient(80% 80% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 75%);
-  --gy-ambient-glow: var(--gy-accent, #84c840);
-  /* 底层纯色由 html 的 background 承担 */
   /* 底层纯色由 html 的 background 承担 */
   /* 浮在主界面之上的面（输入框 / 对话框 / 右侧面板）用的实色基色，亮度与下方各 token 一一对应。
      不能拿下方 token 当基色再乘滑块：color-mix 会把 alpha 相乘，浮层实际 alpha 就成了「主界面 × 自身」，自身滑块形同虚设。 */
@@ -936,12 +945,6 @@ body[data-ds-dark-theme][data-gy-material="glass"] [data-composer-card]{ /* 输�
   --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(45% - var(--gy-strength, 1) * 20%) c h / 70%);
   --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 25% c h / 70%);
 }
-body:not([data-ds-dark-theme])[data-gy-material="glass"]{ --gy-ambient-glow: var(--gy-accent-light, var(--gy-accent, #84c840)); } /* 浅色：微光用浅色档前景 */
-/* 光斑所在角：tl 左上 / tr 右上 / bl 左下 / br 右下（光从这个角向对角过渡） */
-body[data-gy-material="glass"][data-gy-ambient-dir="tl-br"]{ --gy-ambient-pos: 0% 0%; }
-body[data-gy-material="glass"][data-gy-ambient-dir="tr-bl"]{ --gy-ambient-pos: 100% 0%; }
-body[data-gy-material="glass"][data-gy-ambient-dir="bl-tr"]{ --gy-ambient-pos: 0% 100%; }
-body[data-gy-material="glass"][data-gy-ambient-dir="br-tl"]{ --gy-ambient-pos: 100% 100%; }
 body:not([data-ds-dark-theme])[data-gy-material="glass"] [data-composer-card]{
   --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(94% - var(--gy-strength, 1) * 6%) c h / 70%);
   --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(88% - var(--gy-strength, 1) * 6%) c h / 70%);
