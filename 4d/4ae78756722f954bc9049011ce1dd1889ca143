@@ -1,0 +1,16 @@
+README.md
+  h_cfd95617298167 49,53
+client.js
+  h_cfd95617298167 317,322,327,330,340-341,344,353,400-401,407,435,462-463,482,501-502,507,682-684,686-689,691-703,705-707,709-711,731,813
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d4ae78756722f954bc9049011ce1dd1889ca143",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
