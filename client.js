@@ -469,7 +469,7 @@ window.__ModuleLoader__.load({
         'material.transparency': '透明度',
         'material.glass.composer': '输入框', 'material.glass.dialog': '对话框',
         'material.glass.panel': '右侧面板', 'material.glass.blur': '模糊半径',
-        'material.glass.main': '主界面', 'material.glass.main.desc': '数值越高越透明，0% 完全不透明。主界面调高后，画布、侧栏与面板会透出底层的氛围光（颜色跟随当前预设）。',
+        'material.glass.desc': '数值越高越透明，0% 完全不透明。',
         'material.glass.menu': '菜单',
         'material.blur.desc': '所有磨砂面的背景模糊半径；数值越大后面内容越糊。',
         'material.stepDown': '减少{label}', 'material.stepUp': '增加{label}',
@@ -486,7 +486,7 @@ window.__ModuleLoader__.load({
         'material.transparency': 'Transparency',
         'material.glass.composer': 'Composer', 'material.glass.dialog': 'Dialog',
         'material.glass.panel': 'Right panel', 'material.glass.blur': 'Blur radius',
-        'material.glass.main': 'Main surface', 'material.glass.main.desc': 'Higher values are more transparent; 0% is fully opaque. Raising the main surface lets the canvas, sidebar and panels reveal the ambient glow underneath (it follows the current preset).',
+        'material.glass.desc': 'Higher values are more transparent; 0% is fully opaque.',
         'material.glass.menu': 'Menu',
         'material.blur.desc': 'Background blur for every frosted surface; larger values blur what is behind more strongly.',
         'material.stepDown': 'Decrease {label}', 'material.stepUp': 'Increase {label}',
@@ -544,22 +544,21 @@ window.__ModuleLoader__.load({
 
     /* ---------- 磨砂参数（只在材质为 glass 时生效）：四个滑块，存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
     const GLASS_KEY = 'dsh-gy-theme.glass';
-    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, main: 100, blur: 16 }; // 存储与 CSS 沿用不透明度：main = 100 表示主界面不透明
-    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], main: [0, 100], blur: [0, 30] };
+    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, blur: 16 }; // 存储与 CSS 沿用不透明度
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], blur: [0, 30] };
     /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     /** 透明度滑块（五个面）：界面上按「透明度」分组，label 不再重复「透明度」三个字。 */
     const GLASS_SLIDERS = [
       { key: 'composer', label: 'material.glass.composer', min: 0, max: 100, unit: '%' },
       { key: 'dialog', label: 'material.glass.dialog', min: 0, max: 100, unit: '%' },
       { key: 'panel', label: 'material.glass.panel', min: 0, max: 100, unit: '%' },
-      { key: 'main', label: 'material.glass.main', min: 0, max: 100, unit: '%' },
       { key: 'menu', label: 'material.glass.menu', min: 0, max: 100, unit: '%' },
     ];
     /** 模糊半径单独一组：它不是透明度，和上面的滑块放一起容易误解。 */
     const BLUR_SLIDER = { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' };
     const glassListeners = new Set();
 
-    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'panel'|'menu'|'main'|'blur'} key @param {number} value @returns {number} */
+    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'panel'|'menu'|'blur'} key @param {number} value @returns {number} */
     function toggleGlassValue(key, value) {
       return key === 'blur' ? value : 100 - value;
     }
@@ -586,7 +585,6 @@ window.__ModuleLoader__.load({
       s.setProperty('--gy-glass-composer', String(g.composer));
       s.setProperty('--gy-glass-dialog', String(g.dialog));
      s.setProperty('--gy-glass-panel', String(g.panel));
-      s.setProperty('--gy-glass-main', String(g.main));
       s.setProperty('--gy-glass-menu', String(g.menu));
       s.setProperty('--gy-glass-blur', g.blur + 'px');
       for (const fn of glassListeners) fn(g);
@@ -679,7 +677,7 @@ window.__ModuleLoader__.load({
             h('section', { key: 'glass-alpha', className: 'gy-sec-group' },
               h('h3', { className: 'gy-sec-label' }, t('material.transparency')),
               h('div', { className: 'gy-sec-card gy-mat' },
-                h('div', { className: 'gy-mat-desc' }, t('material.glass.main.desc')),
+                h('div', { className: 'gy-mat-desc' }, t('material.glass.desc')),
                 h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) })))))),
             h('section', { key: 'glass-blur', className: 'gy-sec-group' },
               h('h3', { className: 'gy-sec-label' }, t(BLUR_SLIDER.label)),
@@ -864,45 +862,55 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
   --dsw-alias-bg-layer-1:color-mix(in srgb, var(--gy-solid-layer-3) calc(var(--gy-glass-dialog, 86) * 1%), transparent);
   --dsw-alias-bg-layer-3:color-mix(in srgb, var(--gy-solid-layer-3) calc(var(--gy-glass-dialog, 86) * 1.1 * 1%), transparent);
 }
-/* ⑫ 主界面半透明（磨砂模式下由「主界面透明度」滑块控制）。氛围层常驻画在 html 背景上——
-   html 是最底层不会被盖住；主界面不透明时被各面盖住看不见，透明时才露出来。 */
-/* 氛围层必须比画布底色亮得多，透出来才看得见：基底比 bg 亮一档（40%），左上青绿核心 100% 不透明，
-   范围放大到覆盖侧栏顶部（半径 60%×55%），右下用前景色提亮到 70%。 */
-html{
-  background:
-    radial-gradient(60% 55% at 10% 0%, var(--gy-accent, #84c840) 0%, color-mix(in srgb, var(--gy-accent, #84c840) 35%, transparent) 40%, transparent 75%),
-    radial-gradient(65% 70% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 70%),
-    oklch(from var(--gy-bg, oklch(24% 0.02 240)) 40% c h)!important;
-  background-attachment:fixed!important;
-}
-body{ background-color:transparent!important; } /* body 自己的底色透明，让氛围层能透出来 */
-/* --gy-main 是 0–1 的无单位数，alpha 写成 calc(var(--gy-main) * 100%)。这些 token 由 theme.overrideTokens 写在
-   body 的内联 style 上，样式表里重定义必须加 !important 才能压过内联。 */
+/* ⑫ 氛围渐变直接画在主界面（画布底）上：磨砂模式下把 --dsw-alias-bg-base 从纯色换成一组渐变——
+   左上青绿微光、右下用背景色提亮，随预设变色。各面层（侧栏 / 卡片 / 输入坑）保持实色叠在画布之上，
+   渐变在露出画布的区域可见；不再提供「主界面透明度」滑块（原先靠把各面挖成半透明让 html 上的渐变透上来）。 */
+html{ background:var(--gy-bg, oklch(24% 0.02 240))!important; } /* html 回到纯背景色：渐变改由画布承担 */
+body{ background-color:transparent!important; }
+/* 氛围层左上微光取当前预设的前景色：深色用 --gy-accent，浅色用 --gy-accent-light（预设为浅色校准过的那一档，
+   与按钮 / 链接同一套），避免浅色下亮青绿与整体不一致。--gy-ambient-glow 由两条主题规则分别声明。 */
 body[data-gy-material="glass"]{
-  --gy-main: calc(var(--gy-glass-main, 100) / 100);
-  --gy-main-side: calc(1 - (1 - var(--gy-main)) * .6); /* 侧栏 / 顶栏透得少一些，保持「浮起」层次 */
+  /* 渐变中心放在画布的右上区（对话区的视觉重心），半径放大到覆盖整个画布；核心区保持较高浓度、衰减放缓，
+     否则画布列左边缘紧贴侧栏，at 10% 0% 的光斑大半被遮住、到对话区已衰减为透明，看起来就像没生效。 */
+  --gy-ambient:
+    radial-gradient(95% 85% at 88% 8%, color-mix(in srgb, var(--gy-ambient-glow) 42%, transparent) 0%, color-mix(in srgb, var(--gy-ambient-glow) 22%, transparent) 32%, color-mix(in srgb, var(--gy-ambient-glow) 8%, transparent) 65%, transparent 100%),
+    radial-gradient(80% 80% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 75%);
+  --gy-ambient-glow: var(--gy-accent, #84c840);
+  /* 底层纯色由 html 的 background 承担 */
   /* 浮在主界面之上的面（输入框 / 对话框 / 右侧面板）用的实色基色，亮度与下方各 token 一一对应。
-     不能拿下方 token 当基色再乘滑块：它们已带 --gy-main 的 alpha，color-mix 会把 alpha 相乘，
-     浮层实际 alpha 就成了「主界面不透明度 × 自身不透明度」，自身滑块形同虚设；菜单一直用 --gy-bg 实色，所以没这个问题。 */
+     不能拿下方 token 当基色再乘滑块：color-mix 会把 alpha 相乘，浮层实际 alpha 就成了「主界面 × 自身」，自身滑块形同虚设。 */
   --gy-solid-base: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 24% c h);
   --gy-solid-layer-2: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h);
   --gy-solid-layer-3: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 36% c h);
   --gy-solid-input: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h);
-  --dsw-alias-bg-base: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 24% c h / calc(var(--gy-main) * 100%)) !important;
-  --dsw-specific-sidebar-fill: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 22% c h / calc(var(--gy-main-side) * 100%)) !important;
-  --dsw-alias-bg-layer-1: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 28% c h / calc(var(--gy-main) * 100%)) !important;
-  --dsw-alias-bg-layer-2: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h / calc(var(--gy-main) * 100%)) !important;
-  --dsw-alias-bg-layer-3: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 36% c h / calc(var(--gy-main) * 100%)) !important;
-  --dsw-specific-input-major: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h / calc(var(--gy-main) * 100%)) !important;
-  --dsw-alias-card-fill: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 28% c h / calc(var(--gy-main) * 100%)) !important;
 }
-body[data-ds-dark-theme][data-gy-material="glass"] [data-composer-card]{ /* 输入坑底同步半透明，否则坑在透明画布上像贴纸 */
-  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(45% - var(--gy-strength, 1) * 20%) c h / calc(var(--gy-main) * 100%));
-  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 25% c h / calc(var(--gy-main) * 100%));
+/* 只画中间画布列（AppFrame 的 centerCol，CSS Modules 哈希类名，按后缀匹配——与 ⑩ 的 [class*='_tabHost'] 同一策略）；
+   左右侧栏 / 右侧面板保持纯色。不用 background-attachment: fixed——画布列处于带 transform / 合成层的
+   祖先之下时 fixed 背景在 Chromium 里不绘制；渐变本身铺满容器即可。 */
+/* 宿主 .centerCol 写的是 background: var(--dsw-alias-bg-base) 简写（会把 image 重置为 none），这里逐项覆盖。 */
+body[data-gy-material="glass"] [class*='_centerCol']{
+  background-image: var(--gy-ambient)!important;
+  background-color: var(--gy-bg, oklch(24% 0.02 240))!important;
+  background-repeat: no-repeat!important;
+  background-size: 100% 100%, 100% 100%!important;
+  /* 宿主给画布列的左上圆角（--dsw-windows-content-radius 16px）：以前画布与侧栏同色系看不出来，
+     铺上渐变后圆角缺口会露出侧栏色，像一个豁口。磨砂下去掉，让渐变铺到角。 */
+  border-radius: 0!important;
 }
+/* 对话区根容器（ConversationRoot 的 .root，带 data-phase 属性）原本铺 bg-base 纯色，会把画布上的渐变整块盖住。
+   磨砂下把它挖透明：渐变从消息气泡之间的空隙透出来，整片中间区域就能看到从左上到右下的过渡；
+   消息气泡 / 代码块 / 输入卡有自己的底色，保持不透明，可读性不受影响。 */
+body[data-gy-material="glass"] [class*='_centerCol'] [data-phase]{
+  background-color: transparent!important;
+}
+body[data-ds-dark-theme][data-gy-material="glass"] [data-composer-card]{ /* 输入坑底同步半透明，否则坑在渐变画布上像贴纸 */
+  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(45% - var(--gy-strength, 1) * 20%) c h / 70%);
+  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 25% c h / 70%);
+}
+body:not([data-ds-dark-theme])[data-gy-material="glass"]{ --gy-ambient-glow: var(--gy-accent-light, var(--gy-accent, #84c840)); } /* 浅色：微光用浅色档前景 */
 body:not([data-ds-dark-theme])[data-gy-material="glass"] [data-composer-card]{
-  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(94% - var(--gy-strength, 1) * 6%) c h / calc(var(--gy-main) * 100%));
-  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(88% - var(--gy-strength, 1) * 6%) c h / calc(var(--gy-main) * 100%));
+  --gy-pit-floor: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(94% - var(--gy-strength, 1) * 6%) c h / 70%);
+  --gy-pit-floor-focus: oklch(from var(--gy-bg, oklch(24% 0.02 240)) calc(88% - var(--gy-strength, 1) * 6%) c h / 70%);
 }
 
 body[data-gy-material="glass"] [role="presentation"] > [class*='_mask']{ /* 宿主 Modal 的遮罩。宿主是 50% 黑，会把底下的内容先压没；磨砂下减到 18%，透出的才是真实内容 */
@@ -941,10 +949,10 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 /* 滑块本体 + 左右 ±10 按钮：按钮是 label 的兄弟而不是子元素（嵌在 <label> 里点击会被转给 input） */
 .gy-mat-slider-control{display:flex;align-items:center;gap:6px;min-width:0}
 .gy-mat-slider input[type=range]{flex:1;min-width:0;width:100%;margin:0;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}
-/* 无边框、淡底：透明按钮在深色磨砂卡上几乎看不见，加边框又显臃肿 */
-.gy-mat-step{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-button-ghost-active-fill);color:var(--dsw-alias-label-primary);font:inherit;font-size:15px;line-height:1;cursor:pointer;user-select:none}
-.gy-mat-step:hover{background:var(--dsw-alias-button-ghost-active-hover)}
-.gy-mat-step:active{background:var(--dsw-alias-interactive-bg-active)}
+/* 只有图标，无底无边框；hover 仅提亮 */
+.gy-mat-step{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:15px;line-height:1;cursor:pointer;user-select:none}
+.gy-mat-step:hover{color:var(--dsw-alias-label-primary);filter:brightness(1.35)}
+.gy-mat-step:active{filter:brightness(1.6)}
 .gy-mat-step:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}
 .gy-mat-slider output{min-width:3.5em;text-align:right;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
 /* 配色：标签 + 取色器 + 十六进制文本框 */
@@ -1025,7 +1033,7 @@ body[data-gy-material="glass"] .gy-select-list{background:oklch(from var(--gy-bg
           window.removeEventListener('storage', onStorage);
           document.body.removeAttribute('data-gy-material');
           if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
-            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-main', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
+            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
               document.body.style.removeProperty(name);
             }
           }
