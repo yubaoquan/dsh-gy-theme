@@ -1,0 +1,16 @@
+.gitignore
+  h_cfd95617298167 1-2
+README.md
+  h_cfd95617298167 8,19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "53ba14956e2d99a48970a6f5f3639cba9f308e8c",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
