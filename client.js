@@ -977,6 +977,9 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 /* 材质卡内部：说明 + chip 一行，滑块在下方 */
 .gy-mat{display:flex;flex-direction:column;gap:14px;min-width:0;height:auto;align-self:flex-start}
 .gy-mat-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+/* 字号 / 颜色直接定义在 label 上，不靠父容器继承：否则放在 .gy-mat-head（卡片默认 14px / label-primary）里的
+   「方向」会比放在 .gy-mat-slider（12px / label-secondary）里的「强度」大一圈 */
+.gy-mat-slider-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .gy-mat-desc{min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .gy-mat-head .gy-mat-desc{flex:1 1 240px} /* 只有在 head 行里才横向撑满；单独放卡片里时不要拉伸 */
 .gy-mat-chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
