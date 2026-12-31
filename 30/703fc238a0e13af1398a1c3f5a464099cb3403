@@ -1,0 +1,18 @@
+locale/en.json
+  h_cfd95617298167 4
+locale/zh.json
+  h_cfd95617298167 4
+package.json
+  h_cfd95617298167 3-4,18-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "30703fc238a0e13af1398a1c3f5a464099cb3403",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
