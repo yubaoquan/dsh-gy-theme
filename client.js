@@ -7,7 +7,8 @@
  *   3. 同一段 <style> 里的一套轻拟物质感：「新会话」青绿胶囊与输入坑内两个圆键凸起，
  *      当前会话 / 当前页与输入卡是凹坑；左右侧栏、顶栏与左栏的按钮区 / 账号栏是高出来的板块（边缘投影）；
  *      其余行与按钮保持宿主原样。
- *   4. 设置 → 通用 里的「材质预设」行：黏土 / 磨砂两种材质 + 阴影强度滑块（0 为扁平），磨砂另有透明度与模糊滑块。
+ *   4. 设置 → 通用 里的「材质预设」行：黏土 / 磨砂两种材质 + 阴影强度滑块（0 为扁平），磨砂另有三个透明度滑块；
+ *      模糊半径默认随各面透明度联动，打开「高级」后三个面可单独调。
  *      值存 localStorage（宿主设置网关不对第三方开放），通过 <body data-gy-material> 与 --gy-strength / --gy-glass-* 变量生效。
  *
  * 不渲染 React 组件，不改字体与布局；几何改动只有「新会话」按钮的胶囊圆角。
@@ -475,10 +476,10 @@ window.__ModuleLoader__.load({
         'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
         'material.frosted': '磨砂玻璃', 'material.transparency': '透明度', 'material.blur': '模糊',
         'material.glass.composer': '输入框', 'material.glass.dialog': '对话框',
-        'material.glass.blur': '模糊半径',
         'material.glass.desc': '数值越高越透明，0% 完全不透明。',
         'material.glass.menu': '菜单',
-        'material.blur.desc': '所有磨砂面的背景模糊半径；数值越大后面内容越糊。',
+        'material.blur.desc': '数值越大后面内容越糊。关闭「高级」时模糊半径随各面透明度联动：越透明越清晰，100% 为清玻璃；右侧面板跟随对话框的值。',
+        'material.advanced': '高级', 'material.advanced.on': '高级：单独设置模糊半径（不随透明度联动）',
         'material.ambient': '氛围光', 'material.ambient.desc': '画布角落的一抹预设色微光，向对角过渡。方向 = 光斑所在的角；强度 0% 为纯深色，100% 时光斑与底色各占一半。',
         'material.ambient.dir': '方向', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
         'material.ambient.tl-br.title': '左上 → 右下', 'material.ambient.tr-bl.title': '右上 → 左下', 'material.ambient.bl-tr.title': '左下 → 右上', 'material.ambient.br-tl.title': '右下 → 左上', // chip 显示箭头，title / aria-label 用完整描述
@@ -501,10 +502,10 @@ window.__ModuleLoader__.load({
         'material.desc': 'Frosted turns floating surfaces into frosted glass; transparency for every surface, including the main one, is adjusted below — higher values are more transparent.',
         'material.frosted': 'Frosted glass', 'material.transparency': 'Transparency', 'material.blur': 'Blur',
         'material.glass.composer': 'Composer', 'material.glass.dialog': 'Dialog',
-        'material.glass.blur': 'Blur radius',
         'material.glass.desc': 'Higher values are more transparent; 0% is fully opaque.',
         'material.glass.menu': 'Menu',
-        'material.blur.desc': 'Background blur for every frosted surface; larger values blur what is behind more strongly.',
+        'material.blur.desc': 'Larger values blur what is behind more strongly. With Advanced off, blur follows transparency per surface: the more transparent, the clearer. The right panel follows the dialog value.',
+        'material.advanced': 'Advanced', 'material.advanced.on': 'Advanced: set blur radius separately (not linked to transparency)',
         'material.ambient': 'Ambient glow', 'material.ambient.desc': 'A soft glow in the preset color at one corner of the canvas, fading toward the opposite corner. Direction = the glowing corner; 0% strength is solid dark, 100% is half glow / half base.',
         'material.ambient.dir': 'Direction', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
         'material.ambient.tl-br.title': 'Top-left → bottom-right', 'material.ambient.tr-bl.title': 'Top-right → bottom-left', 'material.ambient.bl-tr.title': 'Bottom-left → top-right', 'material.ambient.br-tl.title': 'Bottom-right → top-left',
@@ -567,19 +568,21 @@ window.__ModuleLoader__.load({
       try { localStorage.setItem(STRENGTH_KEY, String(v)); } catch { /* 不可写时仅本次会话生效 */ }
     }
 
-    /* ---------- 磨砂参数（只在材质为 glass 时生效）：四个滑块，存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
+    /* ---------- 磨砂参数（只在材质为 glass 时生效）：三个透明度滑块 + 「高级」开关（开：三个模糊半径滑块）+ 氛围光 / 鲸鱼动效，
+       存 localStorage，写成 <body> 上的 --gy-glass-* 变量 ---------- */
     const GLASS_KEY = 'dsh-gy-theme.glass';
     /** 氛围渐变的四个方向：光斑所在角 → 对角。存 body[data-gy-ambient-dir]。 */
     const AMBIENT_DIRS = ['tl-br', 'tr-bl', 'bl-tr', 'br-tl'];
     /* 默认配置 = 作者当前使用的配置。存储与 CSS 沿用不透明度（透明度 = 100 − 值）。 */
     const GLASS_DEFAULT = {
-      composer: 20, dialog: 50, menu: 30, blur: 5, // 输入框 80% / 对话框 50% / 菜单 70% 透明，模糊 5px
+      composer: 20, dialog: 50, menu: 35, // 输入框 80% / 对话框 50% / 菜单 65% 透明（作者当前配置）
+      advanced: 0, blurComposer: 5, blurDialog: 5, blurMenu: 5, // 「高级」关：模糊按不透明度联动（GLASS_BLUR_LINK）；开：三个面各用这里的值，默认 5px 与联动值一致，切换开关观感不变
       ambientOn: 1, ambientDir: 'tl-br', ambientStrength: 60, // 氛围光：开、左上→右下、60%
       whaleOn: 1, whaleMode: 'spin', // 鲸鱼动效：开、旋转
       whaleSwingAngle: 30, whaleSwingSpeed: 10,
       whaleSpinDir: 'cw', whaleSpinInterval: 0, whaleSpinSpeed: 30, // 顺时针、不停顿、一圈 30s
     };
-    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], menu: [0, 100], blur: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100], ambientOn: [0, 1], whaleOn: [0, 1], whaleMode: ['swing', 'spin'], whaleSwingAngle: [1, 30], whaleSwingSpeed: [1, 20], whaleSpinDir: ['cw', 'ccw'], whaleSpinInterval: [0, 30], whaleSpinSpeed: [1, 60] }; // 字符串枚举：ambientDir / whaleMode / whaleSpinDir；布尔：ambientOn / whaleOn
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], menu: [0, 100], advanced: [0, 1], blurComposer: [0, 30], blurDialog: [0, 30], blurMenu: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100], ambientOn: [0, 1], whaleOn: [0, 1], whaleMode: ['swing', 'spin'], whaleSwingAngle: [1, 30], whaleSwingSpeed: [1, 20], whaleSpinDir: ['cw', 'ccw'], whaleSpinInterval: [0, 30], whaleSpinSpeed: [1, 60] }; // 字符串枚举：ambientDir / whaleMode / whaleSpinDir；布尔：ambientOn / whaleOn / advanced
     /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     /** 透明度滑块（五个面）：界面上按「透明度」分组，label 不再重复「透明度」三个字。 */
     const GLASS_SLIDERS = [
@@ -587,8 +590,14 @@ window.__ModuleLoader__.load({
       { key: 'dialog', label: 'material.glass.dialog', min: 0, max: 100, unit: '%' },
       { key: 'menu', label: 'material.glass.menu', min: 0, max: 100, unit: '%' },
     ];
-    /** 模糊半径单独一组：它不是透明度，和上面的滑块放一起容易误解。 */
-    const BLUR_SLIDER = { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' };
+    /** 联动系数：关闭「高级」时各面模糊 = 不透明度 × 系数。默认不透明度（20 / 50 / 35）下分别约 5 / 5 / 6px，与作者当前使用的观感一致；想让中间段更糊就调大。 */
+    const GLASS_BLUR_LINK = { composer: .25, dialog: .1, menu: .17 };
+    /** 模糊半径滑块（「高级」打开时才显示）：三个面各一个，键名 blur<面>；关闭高级时不显示，按 GLASS_BLUR_LINK 联动。 */
+    const BLUR_SLIDERS = [
+      { key: 'blurComposer', label: 'material.glass.composer', min: 0, max: 30, unit: 'px' },
+      { key: 'blurDialog', label: 'material.glass.dialog', min: 0, max: 30, unit: 'px' },
+      { key: 'blurMenu', label: 'material.glass.menu', min: 0, max: 30, unit: 'px' },
+    ];
     /** 氛围光强度滑块（0–100%）：作用于光斑混合占比，不经过 toggleGlassValue 反转。 */
     const AMBIENT_STRENGTH_SLIDER = { key: 'ambientStrength', label: 'material.ambient.strength', min: 0, max: 100, unit: '%' };
     /** 鲸鱼动效滑块：摇摆角度 / 一个来回秒数；旋转一圈秒数 / 转完停顿秒数 */
@@ -600,9 +609,9 @@ window.__ModuleLoader__.load({
     };
     const glassListeners = new Set();
 
-    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'menu'|'blur'} key @param {number} value @returns {number} */
+    /** 设置界面与内部不透明度互换；模糊半径（blur* 键）不是透明度，原样返回。 @param {string} key @param {number} value @returns {number} */
     function toggleGlassValue(key, value) {
-      return key === 'blur' ? value : 100 - value;
+      return key.startsWith('blur') ? value : 100 - value;
     }
 
     /** 读取磨砂参数：逐字段校验并夹到范围内，损坏 / 缺失取默认。 @returns {Record<string, number>} */
@@ -613,7 +622,7 @@ window.__ModuleLoader__.load({
         if (raw && typeof raw === 'object') {
           for (const key of Object.keys(out)) {
             if (key === 'ambientDir' || key === 'whaleMode' || key === 'whaleSpinDir') { if (GLASS_RANGES[key].includes(raw[key])) out[key] = raw[key]; continue; }
-            if (key === 'ambientOn' || key === 'whaleOn') { out[key] = raw[key] ? 1 : 0; continue; }
+            if (key === 'ambientOn' || key === 'whaleOn' || key === 'advanced') { out[key] = raw[key] ? 1 : 0; continue; }
             const v = Number(raw[key]);
             if (Number.isFinite(v)) out[key] = Math.min(GLASS_RANGES[key][1], Math.max(GLASS_RANGES[key][0], v));
           }
@@ -629,7 +638,14 @@ window.__ModuleLoader__.load({
       s.setProperty('--gy-glass-composer', String(g.composer));
       s.setProperty('--gy-glass-dialog', String(g.dialog));
       s.setProperty('--gy-glass-menu', String(g.menu));
-      s.setProperty('--gy-glass-blur', g.blur + 'px');
+      // 模糊：关闭「高级」按各面不透明度联动，打开「高级」用用户值；写成三个变量供 CSS 分别读取（右侧面板跟对话框）
+      const r2 = (n) => Math.round(n * 100) / 100; // .1 / .17 不是二进制精确值，乘出来会有 5.1000000000000005 这类尾数
+      const blur = g.advanced
+        ? { composer: g.blurComposer, dialog: g.blurDialog, menu: g.blurMenu }
+        : { composer: r2(g.composer * GLASS_BLUR_LINK.composer), dialog: r2(g.dialog * GLASS_BLUR_LINK.dialog), menu: r2(g.menu * GLASS_BLUR_LINK.menu) };
+      s.setProperty('--gy-glass-blur-composer', blur.composer + 'px');
+      s.setProperty('--gy-glass-blur-dialog', blur.dialog + 'px');
+      s.setProperty('--gy-glass-blur-menu', blur.menu + 'px');
       // 氛围光：开关 → data-gy-ambient；强度 → 变量（关时置 0）
       document.body.setAttribute('data-gy-ambient', g.ambientOn ? 'on' : 'off');
       document.body.setAttribute('data-gy-ambient-dir', g.ambientDir);
@@ -750,9 +766,12 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'gy-mat-sub' }, t('material.transparency')),
                 h('div', { className: 'gy-mat-desc' }, t('material.glass.desc')),
                 h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) })))),
-                h('div', { className: 'gy-mat-sub' }, t('material.blur')),
-                h('div', { className: 'gy-mat-desc' }, t('material.blur.desc')),
-                h('div', { className: 'gy-mat-sliders' }, slider(BLUR_SLIDER, glass.blur, (v) => setGlass({ blur: v }))))),
+                toggle({ label: t('material.advanced.on'), checked: glass.advanced, onChange: (v) => setGlass({ advanced: v }) }),
+                !glass.advanced ? null : [
+                  h('div', { key: 'blur-sub', className: 'gy-mat-sub' }, t('material.blur')),
+                  h('div', { key: 'blur-desc', className: 'gy-mat-desc' }, t('material.blur.desc')),
+                  h('div', { key: 'blur-sliders', className: 'gy-mat-sliders' }, BLUR_SLIDERS.map((s) => slider(s, glass[s.key], (v) => setGlass({ [s.key]: v })))),
+                ])),
             h('section', { key: 'glass-ambient', className: 'gy-sec-group' },
               h('h3', { className: 'gy-sec-label' }, t('material.ambient')),
               h('div', { className: 'gy-sec-card gy-mat' },
@@ -970,15 +989,15 @@ body[data-gy-material="glass"] [data-composer-card]{
 body[data-gy-material="glass"] [data-composer-card]::before{
   content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
   background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * 1%), transparent);
-  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur-composer, 5px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur-composer, 5px)) saturate(1.15);
 }
 body[data-gy-material="glass"] [data-composer-card]:focus-within::before{
   background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * .83 * 1%), transparent);
 }
 body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Modal 与设置面板：以实色为底，只乘「对话框透明度」一次 */
   background-color:color-mix(in srgb, var(--gy-solid-layer-2) calc(var(--gy-glass-dialog, 86) * 1%), transparent)!important;
-  /* 模糊直接跟随滑块，与菜单 / 输入框 / 右侧面板一致；不再强制 12px 下限（下限会把后面糊成一片均匀色，看着像实心板） */
-  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.2);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.2);
+  /* 模糊跟随「对话框」自己的值（右侧面板同）；不再强制 12px 下限（下限会把后面糊成一片均匀色，看着像实心板） */
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.2);backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.2);
   /* 面板内部的实心面（卡片 / 外观方块 / 分段控件 / 输入框 / 下拉 / 大卡）也跟着透：
      在容器上把它们的背景 token 重绑为半透明，内部组件按继承取值，不必逐个写选择器。
      基色取 <body> 上的实色 --gy-solid-layer-3（黛蓝三档面 navy(36)）。不能在本元素上写 --x: var(--dsw-alias-bg-layer-3)
@@ -1058,7 +1077,7 @@ body[data-gy-material="glass"] [role="presentation"] > [class*='_mask']{ /* 宿�
   background:rgb(0 0 0 / 18%)!important;
 }
 body[data-gy-material="glass"] [data-sidebar-right-open] [data-dockkit-host="dock"]{ /* 右侧面板：模糊加在随滑入移动的容器上，关闭时不留模糊残影 */
-  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.15);
 }
 /* 右侧面板主体保持宿主原样（实色 bg-base）：它只在滑入动画的一瞬间盖在中间区域上，稳定后有自己独立的位置，
    磨砂透明在稳定态根本看不出来，所以不再提供「右侧面板透明度」配置；上方滑入时的 backdrop-filter 仍保留（那是动效质感）。 */
@@ -1068,7 +1087,7 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
      （color-mix 的百分比超 100% 会被夹住，不能用它「放大」alpha），再乘滑块。 */
   --gy-menu-solid:oklch(from var(--dsw-menu-surface-fill) l c h / 1);
   background:color-mix(in srgb, var(--gy-menu-solid) calc(var(--gy-glass-menu, 70) * 1%), transparent);
-  -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5);
 }
 
 /* ⑬ 左上角鲸鱼动效（SidebarRoot .brandMark 里的 FishLogo svg，中间套了一层无 class 的 div，用后代选择器）。
@@ -1162,7 +1181,7 @@ body:not([data-ds-dark-theme]) .gy-mat-slider input[type=range]{--gy-range-rest:
 .gy-select-option-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gy-select-check{flex:none;color:var(--dsw-alias-state-business-primary)}
 /* 磨砂下弹层跟菜单材质，但不低于 64% 不透明：它是「要读字的菜单」，调得很透时文字会和后面卡片叠在一起 */
-body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--gy-menu-solid, var(--dsw-menu-surface-fill)) clamp(64%, calc(var(--gy-glass-menu,70) * 1%), 100%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
+body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--gy-menu-solid, var(--dsw-menu-surface-fill)) clamp(64%, calc(var(--gy-glass-menu,70) * 1%), 100%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5)}
 /* 锁定态不能整行降透明度：色块会被压暗、看起来像另一个颜色（曾让人误以为预设切换没生效）。只弱化文字，色块保持原色 */
 .gy-color-locked{cursor:default}
 .gy-color-locked .gy-color-label,.gy-color-locked .gy-color-hex{opacity:.55}
@@ -1223,7 +1242,7 @@ body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var
           document.body.removeAttribute('data-gy-whale');
           const kf = document.getElementById('gy-whale-kf'); if (kf) kf.remove();
           if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
-            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
+            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-menu', '--gy-glass-blur-composer', '--gy-glass-blur-dialog', '--gy-glass-blur-menu', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
               document.body.style.removeProperty(name);
             }
           }
