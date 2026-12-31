@@ -10,7 +10,7 @@
 - **鲸鱼动效**：左上角 logo 可选摇摆或旋转
 - 只改颜色与质感，不改字体、布局与宿主功能；关闭插件即全部恢复
 
-## 截图
+## 效果预览
 
 | 深色 | 浅色 |
 | --- | --- |
@@ -28,9 +28,9 @@
 | --- | --- |
 | ![设置面板上半](assets/settings1.png) | ![设置面板下半](assets/settings2.png) |
 
-## 材质预设
+## 设置
 
-设置 → 外观与材质：
+入口：设置 → 外观与材质。
 
 | 设置项 | 作用 |
 | --- | --- |
@@ -63,25 +63,12 @@ dsh plugin --profile desktop add <本目录的绝对路径>
 
 装好后一般即时生效（客户端 HMR），未见变化时整页刷新；禁用 / 启用会重新挂载 token 覆盖层。
 
-## 自定义
-
-颜色集中在 `client.js` 的常量与 `TOKENS` 表，质感集中在 CSS ② 的变量里：
-
-- 加一套预设：在 `COLOR_PRESETS` 里加一行（id / 中英文名 / accent / accentLight / bg），再在词典里加 `'preset.<id>'`，顶栏下拉与设置下拉都会自动出现；
-- 换默认预设：改 `COLOR_DEFAULT`（当前为第一项「绿豆」）；`ACCENT` / `BG` 的派生关系在常量块顶部；
-- 调底色深浅：改 `TOKENS` 表 ⑦ 里 `navy()` / `navyL()` 的亮度参数；
-- 调凸起 / 凹坑的基准强弱（强度 100% 时的值）：改 CSS ② 里 `wa()` / `ba()` / `px()` 的参数，或 CSS ⑥ 的输入坑参数；所有值都随强度滑块缩放；
-- 不想要某一处质感：删掉 CSS ③（新会话）/ ④（侧栏树）/ ⑤（面板行）/ ⑥（输入卡凹坑）/ ⑦（坑内圆键）对应那段；调层级投影强弱改 `--gy-elev-color`，不想要就删掉 CSS ⑨；
-- 磨砂下输入卡的模糊写在 `[data-composer-card]::before` 上而不是卡片本身：卡片一旦自带 backdrop-filter 就成为 backdrop root，宿主挂在卡内、不 Portal 的斜杠菜单 / 弹出选择面板的模糊便采不到背后的内容，退化成「半透明 + 无模糊」。要调输入卡的磨砂只改 `::before` 那段，别挪回卡片；
-- 关闭「高级」时模糊半径随透明度联动：各面模糊 = 不透明度 × 系数，系数在 `GLASS_BLUR_LINK`（输入框 .25 / 对话框 .1 / 菜单 .17；默认不透明度下约为 5 / 5 / 6px）；想让中间段更糊就调大对应项；
-- 不想要警示色变成琥珀：删掉 `TOKENS` 表里的 ⑥；不想要滚动条变色：删掉 `TOKENS` 表里的 ⑤（scrollbar 四行）；
-- 加一种材质：在 `client.js` 的 `MATERIAL_IDS` / `MATERIAL_DICTS` 里加 id 与中英文案，再在 CSS ⑩ 写一个 `body[data-gy-material="<id>"]` 规则块。
-- 设置分区靠 `settings.section` slot 注册（id `gy-material`、order 15、label 是跟随语言的 thunk）；顶栏切换器靠 `conversation.session.header.utilities` list slot（id `gy-preset-switch`、order −5）。两者的 `inject` 都必须是「返回 props 的函数」——传普通对象会被 slots 层静默跳过（组件不渲染、不报错）。排版沿用宿主 GeneralSection 的 h2 + 分组卡片结构。
-
-改完一般即时生效（客户端 HMR），未见变化时整页刷新；不需要重启 DSH。
-
 ## 致谢与许可
 
-强调色 `#84c840` 取自 [SkyWingDN/dsh-fairy-zzz](https://github.com/SkyWingDN/dsh-fairy-zzz)，凹坑思路来自 [Lhy723/dsh-neu-theme](https://github.com/Lhy723/dsh-neu-theme)；除「绿豆」外的 14 套预设配色（黛蓝 / 朱砂 / 桃夭 …）均取自 [webkubor/dsh-bloom-theme](https://github.com/webkubor/dsh-bloom-theme) 的莫兰迪配色。均只参考颜色值与公式，未复用其代码与素材。
+- [SkyWingDN/dsh-fairy-zzz](https://github.com/SkyWingDN/dsh-fairy-zzz)：强调色的起点
+- [Lhy723/dsh-neu-theme](https://github.com/Lhy723/dsh-neu-theme)：凹坑质感思路
+- [webkubor/dsh-bloom-theme](https://github.com/webkubor/dsh-bloom-theme)：除「绿豆」外的 14 套莫兰迪预设配色
+
+均只参考颜色值与公式，未复用其代码与素材。
 
 MIT
