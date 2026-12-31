@@ -1,0 +1,16 @@
+.vscode/settings.json
+  h_cfd95617298167 1-5
+README.md
+  h_cfd95617298167 5-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c7c2785b83eaaebb92c7b6fa9c5fd755b98309e",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
