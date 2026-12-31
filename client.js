@@ -968,6 +968,12 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
   -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);
 }
 
+/* ⑬ 左上角鲸鱼 logo（SidebarRoot 的 .brandMark 里的 FishLogo svg；中间还套了一层无 class 的 div，用后代选择器）：
+   平时静止，每 12 秒转一圈，带缓入缓出。持续匀速旋转在侧栏这种常驻位置太抢注意力；间歇转一圈有生命感又不吵。
+   尊重 prefers-reduced-motion。 */
+@keyframes gy-whale-spin{ 0%{transform:rotate(0)} 62%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+[class*='_brandMark'] svg{ display:block; transform-origin:50% 50%; animation:gy-whale-spin 12s cubic-bezier(.45,0,.2,1) infinite; }
+@media (prefers-reduced-motion: reduce){ [class*='_brandMark'] svg{ animation:none; } }
 /* ⑪ 设置 → 「外观与材质」分区：排版沿用宿主 GeneralSection（h2 + 分组卡片），只用 --dsw-* token */
 .gy-sec{width:100%;min-width:0;height:auto;color:var(--dsw-alias-label-primary);padding:8px 0} /* 块级布局：宿主内容区是满高的 grid，flex 会把剩余高度分给 gap */
 .gy-sec-title{margin:0;font-size:22px;font-weight:500;line-height:28px;letter-spacing:-.01em}
@@ -986,8 +992,17 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 .gy-mat-chip-arrow{min-width:40px;justify-content:center;text-align:center;font-size:15px;line-height:20px;padding:4px 10px}
 .gy-mat-chip{box-sizing:border-box;padding:4px 12px;border:.5px solid transparent;border-radius:999px;background:var(--dsw-alias-bg-module-platform);font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);cursor:pointer}
 @media (hover:hover){.gy-mat-chip:hover:not(.gy-mat-active){background:var(--dsw-alias-interactive-bg-hover)}}
-/* 激活的 chip「陷下去」：复用主题的小控件凹坑阴影（--gy-pit-sm，随阴影强度缩放），文字下沉 1px 增强压入感 */
-.gy-mat-chip.gy-mat-active{background:var(--dsw-alias-appearance-selected-fill);border-color:var(--dsw-alias-appearance-selected-border);font-weight:500;box-shadow:var(--gy-pit-sm);transform:translateY(1px)}
+/* 激活的 chip「陷下去」。凹坑感来自方向性对比：上缘一道暗线压边 + 右下内阴影 + 左下一丝亮边受光，再加 1px 下沉。
+   不能用青绿实线描边——一条亮线围在四周，眼睛看到的是「被框住」而不是「被压进去」。 */
+.gy-mat-chip.gy-mat-active{
+  background:var(--dsw-alias-appearance-selected-fill);
+  border-color:var(--dsw-alias-border-l1);
+  font-weight:500;
+  box-shadow: var(--gy-chip-pit);
+  transform:translateY(1px);
+}
+body[data-ds-dark-theme] .gy-mat-chip.gy-mat-active{ --gy-chip-pit: inset 0 1px 2px rgb(0 0 0 / .38), inset 0 2px 4px rgb(0 0 0 / .22), inset 0 -1px 0 rgb(255 255 255 / .11), inset 1px 0 0 rgb(0 0 0 / .18); }
+body:not([data-ds-dark-theme]) .gy-mat-chip.gy-mat-active{ --gy-chip-pit: inset 0 1px 2px rgb(0 0 0 / .2), inset 0 2px 4px rgb(0 0 0 / .1), inset 0 -1px 0 rgb(255 255 255 / .75), inset 1px 0 0 rgb(0 0 0 / .06); }
 /* 滑块：标签 / 滑块 / 读数三栏，自适应换行 */
 .gy-mat-sliders{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:8px 24px}
 .gy-mat-slider{display:grid;grid-template-columns:auto minmax(0, 1fr) auto;align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
