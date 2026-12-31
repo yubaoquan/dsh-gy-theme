@@ -2,6 +2,18 @@
 
 把 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）Web GUI 的强调色换成青绿 `#84c840`、底色换成黛蓝，再加一套轻拟物质感：**激活处压成凹坑，主行动按钮凸起**。强调色参考 [SkyWingDN/dsh-fairy-zzz](https://github.com/SkyWingDN/dsh-fairy-zzz) 的「绳网终端」规范，凸起 / 凹坑公式由 [Lhy723/dsh-neu-theme](https://github.com/Lhy723/dsh-neu-theme) 的凸起反转得到，黛蓝底色取自 [webkubor/dsh-bloom-theme](https://github.com/webkubor/dsh-bloom-theme) 的 mist 配色。**只取颜色与这一处质感**：没有开机动画、眼徽、语音、电费读数，也不改字体与布局。
 
+## 截图
+
+| 深色 | 浅色 |
+| --- | --- |
+| ![深色模式](assets/dark.png) | ![浅色模式](assets/light.png) |
+
+设置 → 外观与材质：材质 / 配色 / 透明度在第一屏，氛围光 / 模糊半径 / 鲸鱼动效在下方。
+
+| 设置（上半） | 设置（下半） |
+| --- | --- |
+| ![设置面板上半](assets/settings1.png) | ![设置面板下半](assets/settings2.png) |
+
 ## 效果
 
 | 位置 | 深色 | 浅色 |
