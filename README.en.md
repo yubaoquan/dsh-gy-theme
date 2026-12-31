@@ -2,7 +2,7 @@
 
 [English](./README.en.md) | [简体中文](./README.md)
 
-A skin for [DeepSeek Harness](https://github.com/deepseek-ai) (DSH): **a lime accent on a slate-blue base**, with a restrained soft-UI feel — the active item is pressed into a pit, primary buttons are raised, and light/dark mode follows automatically.
+A skin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH): **two materials — frosted glass or clay soft-UI — with 15 color presets or your own**, plus an ambient glow and a logo animation. Follows light/dark mode automatically; no fonts, layout or host features are touched.
 
 Highlights:
 
@@ -10,7 +10,7 @@ Highlights:
 - **Two materials**: Frosted (default — the composer, dialogs and menus become glass with adjustable transparency and blur, including the `/` command menu) and Clay (soft-UI shadows only)
 - **Ambient glow**: a soft tint in the preset color at one corner of the canvas, fading toward the opposite corner; direction and strength are adjustable
 - **Whale animation**: the top-left logo can swing or spin
-- Changes only colors and materials — no fonts, layout or host features are touched; disable the plugin and everything reverts
+- Disable the plugin and everything reverts
 
 ## Preview
 
