@@ -913,7 +913,8 @@ body[data-gy-material="glass"]{
       rgb(from var(--gy-ambient-glow) r g b / calc(.26 * var(--gy-ambient-strength, 1))) 38%,
       rgb(from var(--gy-ambient-glow) r g b / calc(.095 * var(--gy-ambient-strength, 1))) 70%,
       transparent 100%),
-    radial-gradient(80% 80% at 100% 100%, oklch(from var(--gy-bg, oklch(24% 0.02 240)) 45% c h) 0%, transparent 75%);
+    /* 第二层：同一中心的淡底光，用背景色提亮而非前景色。原先固定在右下角且不受方向 / 强度控制，深底上会显出一块白光 */
+    radial-gradient(70% 62% at var(--gy-ambient-pos), rgb(from var(--gy-bg, oklch(24% 0.02 240)) r g b / calc(.12 * var(--gy-ambient-strength, 1))) 0%, transparent 100%);
   /* 底层纯色由 html 的 background 承担 */
   /* 浮在主界面之上的面（输入框 / 对话框 / 右侧面板）用的实色基色，亮度与下方各 token 一一对应。
      不能拿下方 token 当基色再乘滑块：color-mix 会把 alpha 相乘，浮层实际 alpha 就成了「主界面 × 自身」，自身滑块形同虚设。 */
