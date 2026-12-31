@@ -1,0 +1,14 @@
+README.md
+  h_cfd95617298167 13,31,33,68-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "072687410fde7d26d599e1a035f4763e6e78c0f2",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
