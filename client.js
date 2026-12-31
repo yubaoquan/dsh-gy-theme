@@ -189,7 +189,7 @@ window.__ModuleLoader__.load({
 
     /** 取一个用于解析颜色的 2D 上下文（canvas 把任意 CSS 颜色规整为 #rrggbb / rgba()）。 @returns {CanvasRenderingContext2D | null} */
     function colorContext() {
-      try { return document.createElement('canvas').getContext('2d'); } catch { return null; }
+      try { const c = document.createElement('canvas'); c.width = 1; c.height = 1; return c.getContext('2d', { willReadFrequently: true }); } catch { return null; }
     }
 
     /** 校验一个 CSS 颜色字符串是否可用（用 canvas 解析，无效返回 false）。 @param {string} v @returns {boolean} */
@@ -209,11 +209,18 @@ window.__ModuleLoader__.load({
       if (m) return '#' + m[1].toLowerCase();
       const ctx = colorContext();
       if (!ctx || !isColor(s)) return '';
-      ctx.fillStyle = '#000'; ctx.fillStyle = s;
+      // 用一个不可能被用户输入的哨兵色做前置值：无效字符串不会改变 fillStyle，据此判定解析失败
+      ctx.fillStyle = '#010203'; ctx.fillStyle = s;
+      if (ctx.fillStyle === '#010203') return '';
       const m2 = /^#([0-9a-f]{6})$/i.exec(ctx.fillStyle);
-      return m2 ? '#' + m2[1].toLowerCase() : '';
+      if (m2) return '#' + m2[1].toLowerCase();
+      // canvas 对 oklch() / color() 等新语法只做校验、不规整为 hex，fillStyle 会原样返回。
+      // 改为真画一个像素再读回 RGB——这是唯一可靠的「任意 CSS 颜色 → sRGB」转换。
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = s; ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
     }
-
     /** sRGB 十六进制 → OKLCH 字符串 oklch(L% C H)，三位小数。存储用：面层派生依赖 oklch(from var(--gy-bg) …) 相对语法。 @param {string} hex #rrggbb @returns {string} */
     function toOklch(hex) {
       const m = /^#?([0-9a-f]{6})$/i.exec(hex);
@@ -466,7 +473,7 @@ window.__ModuleLoader__.load({
         'color.lockedNote': '预设下颜色已锁定；选「自定义」后可编辑前景色与背景色。',
         'preset.mungbean': '绿豆', 'preset.mist': '黛蓝', 'preset.cinnabar': '朱砂', 'preset.petal': '桃夭', 'preset.ripple': '天青', 'preset.sage': '竹青', 'preset.stone': '赭石', 'preset.lapis': '青金', 'preset.amber': '琥珀', 'preset.lavender': '青莲', 'preset.mint': '草色', 'preset.tangerine': '橙黄', 'preset.silverrose': '银红', 'preset.dawn': '粉霞', 'preset.osmanthus': '轻黄',
         'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
-        'material.transparency': '透明度',
+        'material.frosted': '磨砂玻璃', 'material.transparency': '透明度', 'material.blur': '模糊',
         'material.glass.composer': '输入框', 'material.glass.dialog': '对话框',
         'material.glass.blur': '模糊半径',
         'material.glass.desc': '数值越高越透明，0% 完全不透明。',
@@ -492,7 +499,7 @@ window.__ModuleLoader__.load({
         'preset.mungbean': 'Mung Bean', 'preset.mist': 'Mist', 'preset.cinnabar': 'Cinnabar', 'preset.petal': 'Petal', 'preset.ripple': 'Ripple', 'preset.sage': 'Sage', 'preset.stone': 'Stone', 'preset.lapis': 'Lapis', 'preset.amber': 'Amber', 'preset.lavender': 'Lavender', 'preset.mint': 'Mint', 'preset.tangerine': 'Tangerine', 'preset.silverrose': 'Silver Rose', 'preset.dawn': 'Dawn', 'preset.osmanthus': 'Osmanthus',
         'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.strength': 'Shadow strength',
         'material.desc': 'Frosted turns floating surfaces into frosted glass; transparency for every surface, including the main one, is adjusted below — higher values are more transparent.',
-        'material.transparency': 'Transparency',
+        'material.frosted': 'Frosted glass', 'material.transparency': 'Transparency', 'material.blur': 'Blur',
         'material.glass.composer': 'Composer', 'material.glass.dialog': 'Dialog',
         'material.glass.blur': 'Blur radius',
         'material.glass.desc': 'Higher values are more transparent; 0% is fully opaque.',
@@ -738,10 +745,14 @@ window.__ModuleLoader__.load({
       const frostedCard = current === 'glass'
         ? [
             h('section', { key: 'glass-alpha', className: 'gy-sec-group' },
-              h('h3', { className: 'gy-sec-label' }, t('material.transparency')),
+              h('h3', { className: 'gy-sec-label' }, t('material.frosted')),
               h('div', { className: 'gy-sec-card gy-mat' },
+                h('div', { className: 'gy-mat-sub' }, t('material.transparency')),
                 h('div', { className: 'gy-mat-desc' }, t('material.glass.desc')),
-                h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) })))))),
+                h('div', { className: 'gy-mat-sliders' }, GLASS_SLIDERS.map((s) => slider(s, toggleGlassValue(s.key, glass[s.key]), (v) => setGlass({ [s.key]: toggleGlassValue(s.key, v) })))),
+                h('div', { className: 'gy-mat-sub' }, t('material.blur')),
+                h('div', { className: 'gy-mat-desc' }, t('material.blur.desc')),
+                h('div', { className: 'gy-mat-sliders' }, slider(BLUR_SLIDER, glass.blur, (v) => setGlass({ blur: v }))))),
             h('section', { key: 'glass-ambient', className: 'gy-sec-group' },
               h('h3', { className: 'gy-sec-label' }, t('material.ambient')),
               h('div', { className: 'gy-sec-card gy-mat' },
@@ -756,11 +767,6 @@ window.__ModuleLoader__.load({
                       onClick: () => setGlass({ ambientDir: dir }),
                     }, t('material.ambient.' + dir))))),
                 h('div', { className: 'gy-mat-sliders' }, slider(AMBIENT_STRENGTH_SLIDER, glass.ambientStrength, (v) => setGlass({ ambientStrength: v }))))),
-            h('section', { key: 'glass-blur', className: 'gy-sec-group' },
-              h('h3', { className: 'gy-sec-label' }, t(BLUR_SLIDER.label)),
-              h('div', { className: 'gy-sec-card gy-mat' },
-                h('div', { className: 'gy-mat-desc' }, t('material.blur.desc')),
-                h('div', { className: 'gy-mat-sliders' }, slider(BLUR_SLIDER, glass.blur, (v) => setGlass({ blur: v }))))),
           ]
         : null;
       /* 鲸鱼动效：全局动效，不依赖材质，单独一组。开关关着时只显示开关，不展示参数。 */
@@ -1070,6 +1076,9 @@ body[data-gy-whale="spin"] [class*='_brandMark'] svg{ animation:gy-whale-spin-kf
 /* 材质卡内部：说明 + chip 一行，滑块在下方 */
 .gy-mat{display:flex;flex-direction:column;gap:14px;min-width:0;height:auto;align-self:flex-start}
 .gy-mat-head{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+/* 卡内小标题：一张卡分几个小节时用（如磨砂玻璃卡里的「透明度」「模糊」），比卡标题（14px）小一档 */
+.gy-mat-sub{font-size:13px;font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary);margin-top:4px}
+.gy-mat-sub:first-child{margin-top:0}
 /* 字号 / 颜色直接定义在 label 上，不靠父容器继承：否则放在 .gy-mat-head（卡片默认 14px / label-primary）里的
    「方向」会比放在 .gy-mat-slider（12px / label-secondary）里的「强度」大一圈 */
 .gy-mat-slider-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
@@ -1139,7 +1148,10 @@ body:not([data-ds-dark-theme]) .gy-mat-slider input[type=range]{--gy-range-rest:
 .gy-select-check{flex:none;color:var(--dsw-alias-state-business-primary)}
 /* 磨砂下弹层跟菜单材质，但不低于 64% 不透明：它是「要读字的菜单」，调得很透时文字会和后面卡片叠在一起 */
 body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--dsw-menu-surface-fill) clamp(96%, calc(var(--gy-glass-menu,70) * 1.5%), 150%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
-.gy-color-locked{opacity:.55;cursor:default}
+/* 锁定态不能整行降透明度：色块会被压暗、看起来像另一个颜色（曾让人误以为预设切换没生效）。只弱化文字，色块保持原色 */
+.gy-color-locked{cursor:default}
+.gy-color-locked .gy-color-label,.gy-color-locked .gy-color-hex{opacity:.55}
+.gy-color-locked .gy-color-swatch input[type=color]{cursor:default}
 .gy-color-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
 /* 顶栏预设切换器：胶囊形触发按钮，色点 + 名称，箭头用宿主同款 chevron */
 .gy-switch .gy-select-trigger{height:28px;padding:0 10px;border-radius:999px;background:var(--dsw-alias-button-floating-fill);border-color:var(--dsw-alias-border-l3)}
@@ -1205,6 +1217,8 @@ body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var
         /* 设置里单开一个「外观与材质」分区（settings.section）：order 15 排在通用设置（0）、模型（10）之后。
            settings.section 不像 settings.general.item 那样自动注入 locale 座位：label 用 thunk 跟随语言，
            组件的 t 通过注册项的 inject 显式传入（宿主 agent-presets 分区也是这么做的） */
+        /* 清理历史自检面板（曾用 setTimeout 挂载，游离于插件生命周期之外，重载不会清） */
+        document.querySelectorAll('#gy-probe').forEach((el) => el.remove());
         ctx.effect(() => ctx.locale.register(MATERIAL_NS, MATERIAL_DICTS));
         const t = ctx.locale.bind(MATERIAL_NS);
         ctx.slots.inject('settings.section', () => ctx.slots.register({

@@ -1,6 +1,6 @@
 {
   "name": "dsh-gy-theme",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "GY Theme：把 DeepSeek Harness 的强调色换成荧光青柠高亮（配色参考 dsh-fairy-zzz）。只改颜色，跟随深浅色，不含其他功能。",
   "type": "module",
   "license": "MIT",
