@@ -1,5 +1,7 @@
 # dsh-gy-theme
 
+[English](./README.en.md) | [简体中文](./README.md)
+
 一套给 [DeepSeek Harness](https://github.com/deepseek-ai)（DSH）换肤的插件：**青绿强调色 + 黛蓝底色**，配一套克制的轻拟物质感——激活处压成凹坑、主行动按钮凸起，深浅色自动跟随。
 
 主要特点：
