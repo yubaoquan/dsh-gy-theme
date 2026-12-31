@@ -956,12 +956,24 @@ header[data-window-drag]:has([data-conversation-header-leading]){ /* 顶栏：�
 /* ⑩ 材质预设：按 <body data-gy-material> 重定义 ⑥ 的输入卡变量。默认（clay 黏土）不写规则，直接取 ② ⑥ 的基准值。
    石板 / 深雕已并入「阴影强度」滑块（0 = 扁平，>100 更重），见 ② 的 --gy-strength；这里只有磨砂。
    磨砂 = 黏土阴影 + 所有浮在内容之上的面磨砂玻璃，不透明度 / 模糊由设置行滑块写成 --gy-glass-* 变量。 */
+/* 输入卡的磨砂放在 ::before 上，卡片本身不带 backdrop-filter。带 backdrop-filter 的祖先会成为 backdrop root，
+   而斜杠菜单 / 弹出选择面板是宿主绝对定位在输入卡内部（overlayAnchor）的 MenuSurface、不 Portal：卡片自己带模糊时，
+   卡内菜单的 backdrop-filter 只能采到卡的合成层（菜单浮在卡外，那一块是空的），有效模糊为 0，半透明底色会把
+   后面的字清晰地透出来。宿主卡片是 position:static 且未占用 ::before（只用 ::after 画 workspace-trigger 虚线框），
+   这里补 position:relative 让 ::before 贴合卡片；不加 isolation，让 ::before 落在 seat 的层叠上下文里、整体垫在
+   卡片之下，⑥ 的凹坑内阴影仍画在磨砂之上，分层与原先一致。 */
 body[data-gy-material="glass"] [data-composer-card]{
-  background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * 1%), transparent)!important;
+  position:relative;
+  background-color:transparent!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+body[data-gy-material="glass"] [data-composer-card]::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * 1%), transparent);
   -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
 }
-body[data-gy-material="glass"] [data-composer-card]:focus-within{
-  background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * .83 * 1%), transparent)!important;
+body[data-gy-material="glass"] [data-composer-card]:focus-within::before{
+  background-color:color-mix(in srgb, var(--gy-solid-input) calc(var(--gy-glass-composer, 72) * .83 * 1%), transparent);
 }
 body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Modal 与设置面板：以实色为底，只乘「对话框透明度」一次 */
   background-color:color-mix(in srgb, var(--gy-solid-layer-2) calc(var(--gy-glass-dialog, 86) * 1%), transparent)!important;
@@ -1051,8 +1063,11 @@ body[data-gy-material="glass"] [data-sidebar-right-open] [data-dockkit-host="doc
 /* 右侧面板主体保持宿主原样（实色 bg-base）：它只在滑入动画的一瞬间盖在中间区域上，稳定后有自己独立的位置，
    磨砂透明在稳定态根本看不出来，所以不再提供「右侧面板透明度」配置；上方滑入时的 backdrop-filter 仍保留（那是动效质感）。 */
 body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文菜单 / 账户菜单 / 下拉）的材质层：跟随磨砂滑块。黏土模式沿用 ⑦ 的 64% 岩蓝 */
-  /* 底色从宿主菜单面 token 派生（分深浅），不能用 --gy-bg 的深色值 */
-  background:color-mix(in srgb, var(--dsw-menu-surface-fill) calc(var(--gy-glass-menu, 70) * 1.5%), transparent);
+  /* 底色从宿主菜单面 token 派生（分深浅）。token 自带 64% alpha，不能直接和 transparent 混——alpha 会相乘
+     （64% × 滑块% = 实际不到 1/3），和之前对话框被二次稀释是同一类 bug。先用相对语法显式把 alpha 置 1 还原成实色
+     （color-mix 的百分比超 100% 会被夹住，不能用它「放大」alpha），再乘滑块。 */
+  --gy-menu-solid:oklch(from var(--dsw-menu-surface-fill) l c h / 1);
+  background:color-mix(in srgb, var(--gy-menu-solid) calc(var(--gy-glass-menu, 70) * 1%), transparent);
   -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);
 }
 
@@ -1147,7 +1162,7 @@ body:not([data-ds-dark-theme]) .gy-mat-slider input[type=range]{--gy-range-rest:
 .gy-select-option-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gy-select-check{flex:none;color:var(--dsw-alias-state-business-primary)}
 /* 磨砂下弹层跟菜单材质，但不低于 64% 不透明：它是「要读字的菜单」，调得很透时文字会和后面卡片叠在一起 */
-body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--dsw-menu-surface-fill) clamp(96%, calc(var(--gy-glass-menu,70) * 1.5%), 150%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
+body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--gy-menu-solid, var(--dsw-menu-surface-fill)) clamp(64%, calc(var(--gy-glass-menu,70) * 1%), 100%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
 /* 锁定态不能整行降透明度：色块会被压暗、看起来像另一个颜色（曾让人误以为预设切换没生效）。只弱化文字，色块保持原色 */
 .gy-color-locked{cursor:default}
 .gy-color-locked .gy-color-label,.gy-color-locked .gy-color-hex{opacity:.55}
