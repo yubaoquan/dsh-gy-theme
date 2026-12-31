@@ -38,7 +38,7 @@ Where: Settings → Appearance & material.
 | --- | --- |
 | Material | Clay / Frosted (default). Frosted turns the surfaces floating above content — composer, dialogs, menus — into frosted glass |
 | Shadow strength | 0–200%; 0 is flat, 100 is the baseline |
-| Colors | 15 presets or **Custom**; colors are locked under a preset — pick **Custom** to edit the accent and the background (which tints every surface). Any CSS color is accepted |
+| Colors | 15 presets or **Custom**; colors are locked under a preset — pick **Custom** to edit the accent and the background (which tints every surface). Any CSS color is accepted. The title-bar preset switcher can be turned off |
 | Transparency | Frosted only: one slider each for the composer, dialogs and menus; higher is more transparent, 100% is clear glass. Blur follows transparency by default (more transparent = clearer); turn on **Advanced** to set the three blur radii separately |
 | Ambient glow | Frosted only: on/off, the glowing corner (four directions), strength |
 | Whale animation | On/off; Swing (angle / speed) or Spin (direction / rest / speed) |

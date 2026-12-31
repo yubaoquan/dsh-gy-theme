@@ -472,6 +472,7 @@ window.__ModuleLoader__.load({
         'color.title': '配色', 'color.desc': '主前景色是强调色（按钮、链接、选中态）；主背景色决定整个界面的底色调。预设取自 dsh-bloom-theme 的莫兰迪配色，深浅两套前景色都按对比度校准过。',
         'color.preset': '预设方案', 'color.custom': '自定义', 'color.accent': '主前景色', 'color.bg': '主背景色',
         'color.lockedNote': '预设下颜色已锁定；选「自定义」后可编辑前景色与背景色。',
+        'color.switcher': '顶栏显示预设切换器', 'color.switcher.desc': '会话标题栏右侧的胶囊按钮，点开可在 15 套预设间一键切换。',
         'preset.mungbean': '绿豆', 'preset.mist': '黛蓝', 'preset.cinnabar': '朱砂', 'preset.petal': '桃夭', 'preset.ripple': '天青', 'preset.sage': '竹青', 'preset.stone': '赭石', 'preset.lapis': '青金', 'preset.amber': '琥珀', 'preset.lavender': '青莲', 'preset.mint': '草色', 'preset.tangerine': '橙黄', 'preset.silverrose': '银红', 'preset.dawn': '粉霞', 'preset.osmanthus': '轻黄',
         'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
         'material.frosted': '磨砂玻璃', 'material.transparency': '透明度', 'material.blur': '模糊',
@@ -497,6 +498,7 @@ window.__ModuleLoader__.load({
         'color.title': 'Colors', 'color.desc': 'The accent color drives buttons, links and selection; the background color tints every surface. Presets come from the morandi palettes of dsh-bloom-theme, contrast-checked in both light and dark.',
         'color.preset': 'Preset', 'color.custom': 'Custom', 'color.accent': 'Accent color', 'color.bg': 'Background color',
         'color.lockedNote': 'Colors are locked to the preset; pick Custom to edit them.',
+        'color.switcher': 'Show preset switcher in the title bar', 'color.switcher.desc': 'The pill button at the right of the session title bar; open it to switch among the 15 presets.',
         'preset.mungbean': 'Mung Bean', 'preset.mist': 'Mist', 'preset.cinnabar': 'Cinnabar', 'preset.petal': 'Petal', 'preset.ripple': 'Ripple', 'preset.sage': 'Sage', 'preset.stone': 'Stone', 'preset.lapis': 'Lapis', 'preset.amber': 'Amber', 'preset.lavender': 'Lavender', 'preset.mint': 'Mint', 'preset.tangerine': 'Tangerine', 'preset.silverrose': 'Silver Rose', 'preset.dawn': 'Dawn', 'preset.osmanthus': 'Osmanthus',
         'material.clay': 'Clay', 'material.glass': 'Frosted', 'material.strength': 'Shadow strength',
         'material.desc': 'Frosted turns floating surfaces into frosted glass; transparency for every surface, including the main one, is adjusted below — higher values are more transparent.',
@@ -577,12 +579,13 @@ window.__ModuleLoader__.load({
     const GLASS_DEFAULT = {
       composer: 20, dialog: 50, menu: 35, // 输入框 80% / 对话框 50% / 菜单 65% 透明（作者当前配置）
       advanced: 0, blurComposer: 5, blurDialog: 5, blurMenu: 5, // 「高级」关：模糊按不透明度联动（GLASS_BLUR_LINK）；开：三个面各用这里的值，默认 5px 与联动值一致，切换开关观感不变
+      presetSwitch: 1, // 顶栏预设切换器：显示（不依赖材质，所以放 glass 组只是复用它的存储与同步）
       ambientOn: 1, ambientDir: 'tl-br', ambientStrength: 60, // 氛围光：开、左上→右下、60%
       whaleOn: 1, whaleMode: 'spin', // 鲸鱼动效：开、旋转
       whaleSwingAngle: 30, whaleSwingSpeed: 10,
       whaleSpinDir: 'cw', whaleSpinInterval: 0, whaleSpinSpeed: 30, // 顺时针、不停顿、一圈 30s
     };
-    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], menu: [0, 100], advanced: [0, 1], blurComposer: [0, 30], blurDialog: [0, 30], blurMenu: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100], ambientOn: [0, 1], whaleOn: [0, 1], whaleMode: ['swing', 'spin'], whaleSwingAngle: [1, 30], whaleSwingSpeed: [1, 20], whaleSpinDir: ['cw', 'ccw'], whaleSpinInterval: [0, 30], whaleSpinSpeed: [1, 60] }; // 字符串枚举：ambientDir / whaleMode / whaleSpinDir；布尔：ambientOn / whaleOn / advanced
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], menu: [0, 100], advanced: [0, 1], blurComposer: [0, 30], blurDialog: [0, 30], blurMenu: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100], ambientOn: [0, 1], whaleOn: [0, 1], presetSwitch: [0, 1], whaleMode: ['swing', 'spin'], whaleSwingAngle: [1, 30], whaleSwingSpeed: [1, 20], whaleSpinDir: ['cw', 'ccw'], whaleSpinInterval: [0, 30], whaleSpinSpeed: [1, 60] }; // 字符串枚举：ambientDir / whaleMode / whaleSpinDir；布尔：ambientOn / whaleOn / advanced / presetSwitch
     /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     /** 透明度滑块（五个面）：界面上按「透明度」分组，label 不再重复「透明度」三个字。 */
     const GLASS_SLIDERS = [
@@ -622,7 +625,7 @@ window.__ModuleLoader__.load({
         if (raw && typeof raw === 'object') {
           for (const key of Object.keys(out)) {
             if (key === 'ambientDir' || key === 'whaleMode' || key === 'whaleSpinDir') { if (GLASS_RANGES[key].includes(raw[key])) out[key] = raw[key]; continue; }
-            if (key === 'ambientOn' || key === 'whaleOn' || key === 'advanced') { out[key] = raw[key] ? 1 : 0; continue; }
+            if (key === 'ambientOn' || key === 'whaleOn' || key === 'advanced' || key === 'presetSwitch') { out[key] = raw[key] ? 1 : 0; continue; }
             const v = Number(raw[key]);
             if (Number.isFinite(v)) out[key] = Math.min(GLASS_RANGES[key][1], Math.max(GLASS_RANGES[key][0], v));
           }
@@ -652,6 +655,8 @@ window.__ModuleLoader__.load({
       s.setProperty('--gy-ambient-strength', g.ambientOn ? String(g.ambientStrength / 100) : '0');
       // 鲸鱼动效：开关 / 模式 → data-gy-whale（off / swing / spin）；参数 → 变量
       document.body.setAttribute('data-gy-whale', g.whaleOn ? g.whaleMode : 'off');
+      // 顶栏预设切换器：开关 → data-gy-preset-switch，CSS 据此隐藏（不条件注册 slot：那要碰宿主 slot 生命周期，且关闭时已挂载的实例收不干净）
+      document.body.setAttribute('data-gy-preset-switch', g.presetSwitch ? 'on' : 'off');
       s.setProperty('--gy-whale-angle', g.whaleSwingAngle + 'deg');
       s.setProperty('--gy-whale-swing', g.whaleSwingSpeed + 's');
       s.setProperty('--gy-whale-spin-dir', g.whaleSpinDir === 'ccw' ? '-1' : '1');
@@ -757,7 +762,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'gy-color-grid' },
             h(ColorField, { label: t('color.accent'), value: colors.accent, fallback: '#84c840', disabled: !isCustom, onChange: (v) => setCustomColor('accent', v) }),
             h(ColorField, { label: t('color.bg'), value: colors.bg, fallback: '#172128', disabled: !isCustom, onChange: (v) => setCustomColor('bg', v) })),
-          isCustom ? null : h('div', { className: 'gy-color-note' }, t('color.lockedNote'))));
+          isCustom ? null : h('div', { className: 'gy-color-note' }, t('color.lockedNote')),
+          h('div', { className: 'gy-mat-toggle-desc' }, t('color.switcher.desc')),
+          toggle({ label: t('color.switcher'), checked: glass.presetSwitch, onChange: (v) => setGlass({ presetSwitch: v }) })));
       const frostedCard = current === 'glass'
         ? [
             h('section', { key: 'glass-alpha', className: 'gy-sec-group' },
@@ -1192,6 +1199,10 @@ body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var
 .gy-switch .gy-select-trigger:hover{background:var(--dsw-alias-button-floating-hover)}
 .gy-switch .gy-select-value{max-width:88px;overflow:hidden;text-overflow:ellipsis}
 .gy-switch-dot{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 .5px rgba(255,255,255,.25) inset}
+/* 顶栏预设切换器的显示开关：<body data-gy-preset-switch> 由 applyGlass 按「配色」卡里的开关写入 */
+body[data-gy-preset-switch="off"] .gy-switch{display:none}
+/* 开关行上方的一句说明（开关本身只有几个字，不说清楚管什么） */
+.gy-mat-toggle-desc{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);margin-top:2px}
 `;
 
    /**
@@ -1240,6 +1251,7 @@ body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var
           document.body.removeAttribute('data-gy-ambient');
           document.body.removeAttribute('data-gy-ambient-dir');
           document.body.removeAttribute('data-gy-whale');
+          document.body.removeAttribute('data-gy-preset-switch');
           const kf = document.getElementById('gy-whale-kf'); if (kf) kf.remove();
           if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
             for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-menu', '--gy-glass-blur-composer', '--gy-glass-blur-dialog', '--gy-glass-blur-menu', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
