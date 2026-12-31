@@ -165,7 +165,7 @@ window.__ModuleLoader__.load({
     const COLOR_KEY = 'dsh-gy-theme.colors';
     /** 预设：accent = 深色模式前景，accentLight = 浅色模式前景（bloom 按 WCAG AA 校准过），bg = 背景色（OKLCH）。 */
     const COLOR_PRESETS = [
-      { id: 'mungbean',   zh: '绿豆', en: 'Mung Bean',  accent: '#84c840', accentLight: 'oklch(50% 0.08 240)', bg: 'oklch(24% 0.02 240)' }, // 默认
+      { id: 'mungbean',   zh: '绿豆', en: 'Mung Bean',  accent: '#84c840', accentLight: 'oklch(50% 0.13 132)', bg: 'oklch(24% 0.02 240)' }, // 默认；accentLight 沿用青柠色相 132°，压暗到浅色底可读（原先错用黛蓝的 240°）
       { id: 'mist',       zh: '黛蓝', en: 'Mist',        accent: 'oklch(72% 0.12 240)', accentLight: 'oklch(50% 0.08 240)', bg: 'oklch(28% 0.02 240)' }, // dsh-bloom-theme 原始值
       { id: 'cinnabar',   zh: '朱砂', en: 'Cinnabar',    accent: 'oklch(72% 0.12 25)',  accentLight: 'oklch(55% 0.18 25)',  bg: 'oklch(28% 0.02 25)' },
       { id: 'petal',      zh: '桃夭', en: 'Petal',       accent: 'oklch(75% 0.18 350)', accentLight: 'oklch(58% 0.22 350)', bg: 'oklch(28% 0.02 350)' },
@@ -468,14 +468,19 @@ window.__ModuleLoader__.load({
         'material.clay': '黏土', 'material.glass': '磨砂', 'material.strength': '阴影强度',
         'material.transparency': '透明度',
         'material.glass.composer': '输入框', 'material.glass.dialog': '对话框',
-        'material.glass.panel': '右侧面板', 'material.glass.blur': '模糊半径',
+        'material.glass.blur': '模糊半径',
         'material.glass.desc': '数值越高越透明，0% 完全不透明。',
         'material.glass.menu': '菜单',
         'material.blur.desc': '所有磨砂面的背景模糊半径；数值越大后面内容越糊。',
         'material.ambient': '氛围光', 'material.ambient.desc': '画布角落的一抹预设色微光，向对角过渡。方向 = 光斑所在的角；强度 0% 为纯深色，100% 时光斑与底色各占一半。',
         'material.ambient.dir': '方向', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
         'material.ambient.tl-br.title': '左上 → 右下', 'material.ambient.tr-bl.title': '右上 → 左下', 'material.ambient.bl-tr.title': '左下 → 右上', 'material.ambient.br-tl.title': '右下 → 左上', // chip 显示箭头，title / aria-label 用完整描述
-        'material.ambient.strength': '强度',
+        'material.ambient.strength': '强度', 'material.ambient.on': '开启氛围光',
+        'material.whale': '鲸鱼动效', 'material.whale.on': '开启鲸鱼动效', 'material.whale.desc': '左上角 logo 的动效。摇摆：以中心为轴左右晃动；旋转：转一圈后停一会儿再转。',
+        'material.whale.mode': '模式', 'material.whale.swing': '摇摆', 'material.whale.spin': '旋转',
+        'material.whale.swingAngle': '摇摆角度', 'material.whale.swingSpeed': '摇摆速度', 'material.whale.swingSpeed.hint': '一个来回的秒数，越小越快',
+        'material.whale.spinDir': '旋转方向', 'material.whale.cw': '顺时针', 'material.whale.ccw': '逆时针',
+        'material.whale.spinInterval': '旋转间隔', 'material.whale.spinSpeed': '旋转速度', 'material.whale.spinSpeed.hint': '转一圈的秒数，越小越快',
         'material.stepDown': '减少{label}', 'material.stepUp': '增加{label}',
       },
       en: {
@@ -489,14 +494,19 @@ window.__ModuleLoader__.load({
         'material.desc': 'Frosted turns floating surfaces into frosted glass; transparency for every surface, including the main one, is adjusted below — higher values are more transparent.',
         'material.transparency': 'Transparency',
         'material.glass.composer': 'Composer', 'material.glass.dialog': 'Dialog',
-        'material.glass.panel': 'Right panel', 'material.glass.blur': 'Blur radius',
+        'material.glass.blur': 'Blur radius',
         'material.glass.desc': 'Higher values are more transparent; 0% is fully opaque.',
         'material.glass.menu': 'Menu',
         'material.blur.desc': 'Background blur for every frosted surface; larger values blur what is behind more strongly.',
         'material.ambient': 'Ambient glow', 'material.ambient.desc': 'A soft glow in the preset color at one corner of the canvas, fading toward the opposite corner. Direction = the glowing corner; 0% strength is solid dark, 100% is half glow / half base.',
         'material.ambient.dir': 'Direction', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
         'material.ambient.tl-br.title': 'Top-left → bottom-right', 'material.ambient.tr-bl.title': 'Top-right → bottom-left', 'material.ambient.bl-tr.title': 'Bottom-left → top-right', 'material.ambient.br-tl.title': 'Bottom-right → top-left',
-        'material.ambient.strength': 'Strength',
+        'material.ambient.strength': 'Strength', 'material.ambient.on': 'Enable ambient glow',
+        'material.whale': 'Whale animation', 'material.whale.on': 'Enable whale animation', 'material.whale.desc': 'Animation for the top-left logo. Swing: rocks back and forth around its center; Spin: spins a full turn, rests, repeats.',
+        'material.whale.mode': 'Mode', 'material.whale.swing': 'Swing', 'material.whale.spin': 'Spin',
+        'material.whale.swingAngle': 'Swing angle', 'material.whale.swingSpeed': 'Swing speed', 'material.whale.swingSpeed.hint': 'Seconds per back-and-forth; smaller is faster',
+        'material.whale.spinDir': 'Direction', 'material.whale.cw': 'Clockwise', 'material.whale.ccw': 'Counter-clockwise',
+        'material.whale.spinInterval': 'Rest between spins', 'material.whale.spinSpeed': 'Spin speed', 'material.whale.spinSpeed.hint': 'Seconds per full turn; smaller is faster',
         'material.stepDown': 'Decrease {label}', 'material.stepUp': 'Increase {label}',
       },
     };
@@ -505,7 +515,7 @@ window.__ModuleLoader__.load({
 
     /** 读取持久化的材质 id；缺失或无效时回落到 clay（黏土）。 @returns {string} */
     function readMaterial() {
-      try { let v = localStorage.getItem(MATERIAL_KEY); if (v === 'ambient') v = 'glass'; return MATERIAL_IDS.includes(v) ? v : 'clay'; } catch { return 'clay'; } // 'ambient' 是旧版 key，迁移到磨砂 // 'ambient' 是旧版 key，迁移到磨砂
+      try { let v = localStorage.getItem(MATERIAL_KEY); if (v === 'ambient') v = 'glass'; return MATERIAL_IDS.includes(v) ? v : 'glass'; } catch { return 'glass'; } // 'ambient' 是旧版 key，迁移到磨砂；默认磨砂
     }
 
     /** 把材质写到 <body data-gy-material>（CSS ⑩ 据此切换规则）并通知订阅者。 @param {string} id 材质 id */
@@ -554,23 +564,36 @@ window.__ModuleLoader__.load({
     const GLASS_KEY = 'dsh-gy-theme.glass';
     /** 氛围渐变的四个方向：光斑所在角 → 对角。存 body[data-gy-ambient-dir]。 */
     const AMBIENT_DIRS = ['tl-br', 'tr-bl', 'bl-tr', 'br-tl'];
-    const GLASS_DEFAULT = { composer: 72, dialog: 86, panel: 80, menu: 70, blur: 16, ambientDir: 'tr-bl', ambientStrength: 100 }; // 存储与 CSS 沿用不透明度；ambientDir 四个方向、ambientStrength 0–100
-    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], panel: [0, 100], menu: [0, 100], blur: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100] };
+    /* 默认配置 = 作者当前使用的配置。存储与 CSS 沿用不透明度（透明度 = 100 − 值）。 */
+    const GLASS_DEFAULT = {
+      composer: 20, dialog: 50, menu: 30, blur: 5, // 输入框 80% / 对话框 50% / 菜单 70% 透明，模糊 5px
+      ambientOn: 1, ambientDir: 'tl-br', ambientStrength: 60, // 氛围光：开、左上→右下、60%
+      whaleOn: 1, whaleMode: 'spin', // 鲸鱼动效：开、旋转
+      whaleSwingAngle: 30, whaleSwingSpeed: 10,
+      whaleSpinDir: 'cw', whaleSpinInterval: 0, whaleSpinSpeed: 30, // 顺时针、不停顿、一圈 30s
+    };
+    const GLASS_RANGES = { composer: [0, 100], dialog: [0, 100], menu: [0, 100], blur: [0, 30], ambientDir: AMBIENT_DIRS, ambientStrength: [0, 100], ambientOn: [0, 1], whaleOn: [0, 1], whaleMode: ['swing', 'spin'], whaleSwingAngle: [1, 30], whaleSwingSpeed: [1, 20], whaleSpinDir: ['cw', 'ccw'], whaleSpinInterval: [0, 30], whaleSpinSpeed: [1, 60] }; // 字符串枚举：ambientDir / whaleMode / whaleSpinDir；布尔：ambientOn / whaleOn
     /** 滑块定义：key、文案键、范围、单位。界面显示「透明度」，与 CSS 使用的不透明度互为 100 的补数。 */
     /** 透明度滑块（五个面）：界面上按「透明度」分组，label 不再重复「透明度」三个字。 */
     const GLASS_SLIDERS = [
       { key: 'composer', label: 'material.glass.composer', min: 0, max: 100, unit: '%' },
       { key: 'dialog', label: 'material.glass.dialog', min: 0, max: 100, unit: '%' },
-      { key: 'panel', label: 'material.glass.panel', min: 0, max: 100, unit: '%' },
       { key: 'menu', label: 'material.glass.menu', min: 0, max: 100, unit: '%' },
     ];
     /** 模糊半径单独一组：它不是透明度，和上面的滑块放一起容易误解。 */
     const BLUR_SLIDER = { key: 'blur', label: 'material.glass.blur', min: 0, max: 30, unit: 'px' };
     /** 氛围光强度滑块（0–100%）：作用于光斑混合占比，不经过 toggleGlassValue 反转。 */
     const AMBIENT_STRENGTH_SLIDER = { key: 'ambientStrength', label: 'material.ambient.strength', min: 0, max: 100, unit: '%' };
+    /** 鲸鱼动效滑块：摇摆角度 / 一个来回秒数；旋转一圈秒数 / 转完停顿秒数 */
+    const WHALE_SLIDERS = {
+      swingAngle: { key: 'whaleSwingAngle', label: 'material.whale.swingAngle', min: 1, max: 30, unit: '°', step: 1 },
+      swingSpeed: { key: 'whaleSwingSpeed', label: 'material.whale.swingSpeed', min: 1, max: 20, unit: 's', step: 1, hint: 'material.whale.swingSpeed.hint' },
+      spinInterval: { key: 'whaleSpinInterval', label: 'material.whale.spinInterval', min: 0, max: 30, unit: 's', step: 1 },
+      spinSpeed: { key: 'whaleSpinSpeed', label: 'material.whale.spinSpeed', min: 1, max: 60, unit: 's', step: 1, hint: 'material.whale.spinSpeed.hint' },
+    };
     const glassListeners = new Set();
 
-    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'panel'|'menu'|'blur'} key @param {number} value @returns {number} */
+    /** 设置界面与内部不透明度互换；模糊半径不是透明度，原样返回。 @param {'composer'|'dialog'|'menu'|'blur'} key @param {number} value @returns {number} */
     function toggleGlassValue(key, value) {
       return key === 'blur' ? value : 100 - value;
     }
@@ -582,7 +605,8 @@ window.__ModuleLoader__.load({
         const raw = JSON.parse(localStorage.getItem(GLASS_KEY) || 'null');
         if (raw && typeof raw === 'object') {
           for (const key of Object.keys(out)) {
-            if (key === 'ambientDir') { if (AMBIENT_DIRS.includes(raw[key])) out[key] = raw[key]; continue; }
+            if (key === 'ambientDir' || key === 'whaleMode' || key === 'whaleSpinDir') { if (GLASS_RANGES[key].includes(raw[key])) out[key] = raw[key]; continue; }
+            if (key === 'ambientOn' || key === 'whaleOn') { out[key] = raw[key] ? 1 : 0; continue; }
             const v = Number(raw[key]);
             if (Number.isFinite(v)) out[key] = Math.min(GLASS_RANGES[key][1], Math.max(GLASS_RANGES[key][0], v));
           }
@@ -597,11 +621,28 @@ window.__ModuleLoader__.load({
       s.setProperty('--gy-glass-owner', OWNER);
       s.setProperty('--gy-glass-composer', String(g.composer));
       s.setProperty('--gy-glass-dialog', String(g.dialog));
-     s.setProperty('--gy-glass-panel', String(g.panel));
       s.setProperty('--gy-glass-menu', String(g.menu));
       s.setProperty('--gy-glass-blur', g.blur + 'px');
-      s.setProperty('--gy-ambient-strength', String(g.ambientStrength / 100));
+      // 氛围光：开关 → data-gy-ambient；强度 → 变量（关时置 0）
+      document.body.setAttribute('data-gy-ambient', g.ambientOn ? 'on' : 'off');
       document.body.setAttribute('data-gy-ambient-dir', g.ambientDir);
+      s.setProperty('--gy-ambient-strength', g.ambientOn ? String(g.ambientStrength / 100) : '0');
+      // 鲸鱼动效：开关 / 模式 → data-gy-whale（off / swing / spin）；参数 → 变量
+      document.body.setAttribute('data-gy-whale', g.whaleOn ? g.whaleMode : 'off');
+      s.setProperty('--gy-whale-angle', g.whaleSwingAngle + 'deg');
+      s.setProperty('--gy-whale-swing', g.whaleSwingSpeed + 's');
+      s.setProperty('--gy-whale-spin-dir', g.whaleSpinDir === 'ccw' ? '-1' : '1');
+      s.setProperty('--gy-whale-spin-rest', g.whaleSpinInterval + 's');
+      // 旋转关键帧：一个周期 = 转一圈 + 停顿，百分比按两者比例算（keyframes 的百分比不吃 var，只能生成文本）。
+      // 转的那一段用 ease-in-out，停顿段保持 360°（或 -360°）不动。
+      const spin = Math.max(0.5, Number(g.whaleSpinSpeed) || 2), rest = Math.max(0, Number(g.whaleSpinInterval) || 0);
+      s.setProperty('--gy-whale-spin-total', (spin + rest) + 's');
+      const pct = rest > 0 ? Math.round((spin / (spin + rest)) * 1000) / 10 : 100;
+      const dir = g.whaleSpinDir === 'ccw' ? '-' : '';
+      const kf = `@keyframes gy-whale-spin-kf{ 0%{transform:rotate(0)} ${pct}%{transform:rotate(${dir}360deg)} 100%{transform:rotate(${dir}360deg)} }`;
+      let tag = document.getElementById('gy-whale-kf');
+      if (!tag) { tag = document.createElement('style'); tag.id = 'gy-whale-kf'; document.head.appendChild(tag); }
+      if (tag.textContent !== kf) tag.textContent = kf;
       for (const fn of glassListeners) fn(g);
     }
 
@@ -631,29 +672,36 @@ window.__ModuleLoader__.load({
           materialListeners.delete(onMaterial); glassListeners.delete(onGlass); strengthListeners.delete(onStrength); colorListeners.delete(onColors);
         };
       }, []);
-      /**
-       * 把 v 移到「下一个 / 上一个 10 的倍数」：已是倍数就 ±10，否则跳到邻近的倍数（73 → 80 / 70，70 → 80 / 60）。
-       * 再夹到滑块范围内。@param {number} v @param {number} dir +1 增加 / -1 减少 @param {[number, number]} range */
-      const stepToTen = (v, dir, range) => {
-        const raw = dir > 0 ? (v % 10 === 0 ? v + 10 : Math.ceil(v / 10) * 10) : (v % 10 === 0 ? v - 10 : Math.floor(v / 10) * 10);
-        return Math.min(range[1], Math.max(range[0], raw));
+      /** 把 v 推一格并夹到范围内：− / + 按钮每次 ±step（默认 1，与滑块一致），已是边界就停在边界。@param {number} v @param {number} dir @param {[number, number]} range @param {number} [step=1] */
+      const stepBy = (v, dir, range, step = 1) => Math.min(range[1], Math.max(range[0], v + dir * step));
+      /** 滑块行：label + − 按钮 + range + + 按钮 + 读数。step 从滑块定义取（默认 1），按钮步进与之一致；可选 hint 在读数下方占满一行。 */
+      const slider = (s, value, onInput) => {
+        const step = s.step || 1;
+        const fmt = (n) => Number(n).toFixed(step < 1 ? 1 : 0);
+        return h('div', { key: s.key, className: 'gy-mat-slider' },
+          h('span', { className: 'gy-mat-slider-label' }, t(s.label)),
+          h('div', { className: 'gy-mat-slider-control' },
+            h('button', {
+              type: 'button', className: 'gy-mat-step', 'aria-label': t('material.stepDown', { label: t(s.label) }),
+              onClick: (e) => { e.preventDefault(); e.stopPropagation(); onInput(stepBy(value, -1, [s.min, s.max], step)); },
+            }, '−'),
+            h('input', {
+              type: 'range', min: s.min, max: s.max, step, value, 'aria-label': t(s.label),
+              /* 已填充比例写进自定义属性：原生 range 无法单独改「未填充段」的颜色，CSS 用这个百分比把轨道分段上色 */
+              style: { '--gy-range-p': (s.max > s.min ? Math.min(100, Math.max(0, ((value - s.min) / (s.max - s.min)) * 100)) : 0) + '%' },
+              onChange: (event) => onInput(Number(event.target.value)),
+            }),
+            h('button', {
+              type: 'button', className: 'gy-mat-step', 'aria-label': t('material.stepUp', { label: t(s.label) }),
+              onClick: (e) => { e.preventDefault(); e.stopPropagation(); onInput(stepBy(value, 1, [s.min, s.max], step)); },
+            }, '+')),
+          h('output', null, fmt(value) + s.unit),
+          s.hint ? h('div', { className: 'gy-mat-slider-hint' }, t(s.hint)) : null);
       };
-      const slider = (s, value, onInput) => h('div', { key: s.key, className: 'gy-mat-slider' },
-        h('span', { className: 'gy-mat-slider-label' }, t(s.label)),
-        h('div', { className: 'gy-mat-slider-control' },
-          h('button', {
-            type: 'button', className: 'gy-mat-step', 'aria-label': t('material.stepDown', { label: t(s.label) }),
-            onClick: (e) => { e.preventDefault(); e.stopPropagation(); onInput(stepToTen(value, -1, [s.min, s.max])); },
-          }, '−'),
-          h('input', {
-            type: 'range', min: s.min, max: s.max, step: 1, value, 'aria-label': t(s.label),
-            onChange: (event) => onInput(Number(event.target.value)),
-          }),
-          h('button', {
-            type: 'button', className: 'gy-mat-step', 'aria-label': t('material.stepUp', { label: t(s.label) }),
-            onClick: (e) => { e.preventDefault(); e.stopPropagation(); onInput(stepToTen(value, 1, [s.min, s.max])); },
-          }, '+')),
-        h('output', null, value + s.unit));
+      /** 开关行：label + 原生 checkbox（样式对齐主题）。@param {{label: string, checked: boolean, onChange: (v: number) => void}} p */
+      const toggle = ({ label, checked, onChange }) => h('label', { className: 'gy-mat-toggle' },
+        h('span', { className: 'gy-mat-slider-label' }, label),
+        h('input', { type: 'checkbox', checked: !!checked, onChange: (e) => onChange(e.target.checked ? 1 : 0) }));
       const chip = (id) => h('button', {
         key: id, type: 'button',
         className: 'gy-mat-chip' + (current === id ? ' gy-mat-active' : ''),
@@ -698,6 +746,7 @@ window.__ModuleLoader__.load({
               h('h3', { className: 'gy-sec-label' }, t('material.ambient')),
               h('div', { className: 'gy-sec-card gy-mat' },
                 h('div', { className: 'gy-mat-desc' }, t('material.ambient.desc')),
+                toggle({ label: t('material.ambient.on'), checked: glass.ambientOn, onChange: (v) => setGlass({ ambientOn: v }) }),
                 h('div', { className: 'gy-mat-head' },
                   h('span', { className: 'gy-mat-slider-label' }, t('material.ambient.dir')),
                   h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.ambient.dir') },
@@ -714,9 +763,40 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'gy-mat-sliders' }, slider(BLUR_SLIDER, glass.blur, (v) => setGlass({ blur: v }))))),
           ]
         : null;
+      /* 鲸鱼动效：全局动效，不依赖材质，单独一组。开关关着时只显示开关，不展示参数。 */
+      const whaleCard = h('section', { className: 'gy-sec-group' },
+        h('h3', { className: 'gy-sec-label' }, t('material.whale')),
+        h('div', { className: 'gy-sec-card gy-mat' },
+          h('div', { className: 'gy-mat-desc' }, t('material.whale.desc')),
+          toggle({ label: t('material.whale.on'), checked: glass.whaleOn, onChange: (v) => setGlass({ whaleOn: v }) }),
+          !glass.whaleOn ? null : [
+            h('div', { className: 'gy-mat-head' },
+              h('span', { className: 'gy-mat-slider-label' }, t('material.whale.mode')),
+              h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.whale.mode') },
+                ['swing', 'spin'].map((mode) => h('button', {
+                  key: mode, type: 'button', className: 'gy-mat-chip' + (glass.whaleMode === mode ? ' gy-mat-active' : ''),
+                  'aria-pressed': glass.whaleMode === mode, onClick: () => setGlass({ whaleMode: mode }),
+                }, t('material.whale.' + mode))))),
+            glass.whaleMode === 'swing'
+              ? h('div', { className: 'gy-mat-sliders' },
+                  slider(WHALE_SLIDERS.swingAngle, glass.whaleSwingAngle, (v) => setGlass({ whaleSwingAngle: v })),
+                  slider(WHALE_SLIDERS.swingSpeed, glass.whaleSwingSpeed, (v) => setGlass({ whaleSwingSpeed: v })))
+              : [
+                  h('div', { className: 'gy-mat-head' },
+                    h('span', { className: 'gy-mat-slider-label' }, t('material.whale.spinDir')),
+                    h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.whale.spinDir') },
+                      ['cw', 'ccw'].map((dir) => h('button', {
+                        key: dir, type: 'button', className: 'gy-mat-chip' + (glass.whaleSpinDir === dir ? ' gy-mat-active' : ''),
+                        'aria-pressed': glass.whaleSpinDir === dir, onClick: () => setGlass({ whaleSpinDir: dir }),
+                      }, t('material.whale.' + dir))))),
+                  h('div', { className: 'gy-mat-sliders' },
+                    slider(WHALE_SLIDERS.spinInterval, glass.whaleSpinInterval, (v) => setGlass({ whaleSpinInterval: v })),
+                    slider(WHALE_SLIDERS.spinSpeed, glass.whaleSpinSpeed, (v) => setGlass({ whaleSpinSpeed: v }))),
+                ],
+          ]));
       return h('div', { className: 'gy-sec' },
         h('h2', { className: 'gy-sec-title' }, t('material.title')),
-        materialCard, colorCard, frostedCard);
+        materialCard, colorCard, frostedCard, whaleCard);
     }
 
 
@@ -893,7 +973,7 @@ body[data-gy-material="glass"] [role="dialog"][aria-modal="true"]{ /* 宿主 Mod
 /* ⑫ 氛围渐变直接画在主界面（画布底）上：磨砂模式下把 --dsw-alias-bg-base 从纯色换成一组渐变——
    左上青绿微光、右下用背景色提亮，随预设变色。各面层（侧栏 / 卡片 / 输入坑）保持实色叠在画布之上，
    渐变在露出画布的区域可见；不再提供「主界面透明度」滑块（原先靠把各面挖成半透明让 html 上的渐变透上来）。 */
-html{ background:var(--gy-bg, oklch(24% 0.02 240))!important; } /* html 回到纯背景色：渐变改由画布承担 */
+html{ background:var(--dsw-alias-bg-base, oklch(24% 0.02 240))!important; } /* html 底色跟随宿主 bg-base（分深浅）：渐变改由画布承担 */
 body{ background-color:transparent!important; }
 /* 光斑所在角（必须在 --gy-ambient 之前声明：同一元素上自定义属性按声明顺序求值，后面才定义的变量在前面引用时会失效）：
    tl 左上 / tr 右上 / bl 左下 / br 右下，光从这个角向对角过渡 */
@@ -917,14 +997,15 @@ body[data-gy-material="glass"]{
       rgb(from var(--gy-ambient-glow) r g b / calc(.095 * var(--gy-ambient-strength, 1))) 70%,
       transparent 100%),
     /* 第二层：同一中心的淡底光，用背景色提亮而非前景色。原先固定在右下角且不受方向 / 强度控制，深底上会显出一块白光 */
-    radial-gradient(70% 62% at var(--gy-ambient-pos), rgb(from var(--gy-bg, oklch(24% 0.02 240)) r g b / calc(.12 * var(--gy-ambient-strength, 1))) 0%, transparent 100%);
+    radial-gradient(70% 62% at var(--gy-ambient-pos), rgb(from var(--dsw-alias-bg-base) r g b / calc(.12 * var(--gy-ambient-strength, 1))) 0%, transparent 100%);
   /* 底层纯色由 html 的 background 承担 */
   /* 浮在主界面之上的面（输入框 / 对话框 / 右侧面板）用的实色基色，亮度与下方各 token 一一对应。
      不能拿下方 token 当基色再乘滑块：color-mix 会把 alpha 相乘，浮层实际 alpha 就成了「主界面 × 自身」，自身滑块形同虚设。 */
-  --gy-solid-base: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 24% c h);
-  --gy-solid-layer-2: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h);
-  --gy-solid-layer-3: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 36% c h);
-  --gy-solid-input: oklch(from var(--gy-bg, oklch(24% 0.02 240)) 32% c h);
+  /* 基色直接取宿主 token（本身分深浅）而不是从 --gy-bg 派生：--gy-bg 是预设的深色背景值，浅色下会把浮层染成深蓝 */
+  --gy-solid-base: var(--dsw-alias-bg-base);
+  --gy-solid-layer-2: var(--dsw-alias-bg-layer-2);
+  --gy-solid-layer-3: var(--dsw-alias-bg-layer-3);
+  --gy-solid-input: var(--dsw-specific-input-major);
 }
 /* 只画中间画布列（AppFrame 的 centerCol，CSS Modules 哈希类名，按后缀匹配——与 ⑩ 的 [class*='_tabHost'] 同一策略）；
    左右侧栏 / 右侧面板保持纯色。不用 background-attachment: fixed——画布列处于带 transform / 合成层的
@@ -932,7 +1013,8 @@ body[data-gy-material="glass"]{
 /* 宿主 .centerCol 写的是 background: var(--dsw-alias-bg-base) 简写（会把 image 重置为 none），这里逐项覆盖。 */
 body[data-gy-material="glass"] [class*='_centerCol']{
   background-image: var(--gy-ambient)!important;
-  background-color: var(--gy-bg, oklch(24% 0.02 240))!important;
+  /* 底色用宿主的 bg-base（本身分深浅），不能用 --gy-bg——那是预设的深色背景值，浅色下会把画布染成深蓝 */
+  background-color: var(--dsw-alias-bg-base)!important;
   background-repeat: no-repeat!important;
   background-size: 100% 100%, 100% 100%!important;
   /* 宿主给画布列的左上圆角（--dsw-windows-content-radius 16px）：以前画布与侧栏同色系看不出来，
@@ -960,20 +1042,25 @@ body[data-gy-material="glass"] [role="presentation"] > [class*='_mask']{ /* 宿�
 body[data-gy-material="glass"] [data-sidebar-right-open] [data-dockkit-host="dock"]{ /* 右侧面板：模糊加在随滑入移动的容器上，关闭时不留模糊残影 */
   -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.15);
 }
-body[data-gy-material="glass"] [data-sidebar-right-open] [class*='_tabHost']:not([class*='_float']){ /* 面板主体（宿主底色 bg-base）换半透明 */
-  background:color-mix(in srgb, var(--gy-solid-base) calc(var(--gy-glass-panel, 80) * 1%), transparent);
-}
+/* 右侧面板主体保持宿主原样（实色 bg-base）：它只在滑入动画的一瞬间盖在中间区域上，稳定后有自己独立的位置，
+   磨砂透明在稳定态根本看不出来，所以不再提供「右侧面板透明度」配置；上方滑入时的 backdrop-filter 仍保留（那是动效质感）。 */
 body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文菜单 / 账户菜单 / 下拉）的材质层：跟随磨砂滑块。黏土模式沿用 ⑦ 的 64% 岩蓝 */
-  background:oklch(from var(--gy-bg, oklch(24% 0.02 240)) 30% c h / calc(var(--gy-glass-menu, 70) * 1%));
+  /* 底色从宿主菜单面 token 派生（分深浅），不能用 --gy-bg 的深色值 */
+  background:color-mix(in srgb, var(--dsw-menu-surface-fill) calc(var(--gy-glass-menu, 70) * 1.5%), transparent);
   -webkit-backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur, 16px)) saturate(1.5);
 }
 
-/* ⑬ 左上角鲸鱼 logo（SidebarRoot 的 .brandMark 里的 FishLogo svg；中间还套了一层无 class 的 div，用后代选择器）：
-   平时静止，每 12 秒转一圈，带缓入缓出。持续匀速旋转在侧栏这种常驻位置太抢注意力；间歇转一圈有生命感又不吵。
-   尊重 prefers-reduced-motion。 */
-@keyframes gy-whale-spin{ 0%{transform:rotate(0)} 62%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
-[class*='_brandMark'] svg{ display:block; transform-origin:50% 50%; animation:gy-whale-spin 12s cubic-bezier(.45,0,.2,1) infinite; }
-@media (prefers-reduced-motion: reduce){ [class*='_brandMark'] svg{ animation:none; } }
+/* ⑬ 左上角鲸鱼动效（SidebarRoot .brandMark 里的 FishLogo svg，中间套了一层无 class 的 div，用后代选择器）。
+   body[data-gy-whale] 取 off / swing / spin；参数从 body 变量读取。两种模式都尊重 prefers-reduced-motion。 */
+[class*='_brandMark'] svg{ display:block; transform-origin:50% 50%; }
+/* 摇摆：一个周期 = --gy-whale-swing 秒，左右各 ±--gy-whale-angle，ease-in-out 做来回。 */
+@keyframes gy-whale-swing{ 0%{transform:rotate(calc(var(--gy-whale-angle) * -1))} 50%{transform:rotate(var(--gy-whale-angle))} 100%{transform:rotate(calc(var(--gy-whale-angle) * -1))} }
+body[data-gy-whale="swing"] [class*='_brandMark'] svg{ animation:gy-whale-swing var(--gy-whale-swing, 4s) ease-in-out infinite; }
+/* 旋转：转一圈 --gy-whale-spin 秒，停 --gy-whale-spin-rest 秒。keyframes 的百分比不吃 var，
+   所以由 JS 按参数生成关键帧文本写进 #gy-whale-kf（见 applyGlass）。方向用 --gy-whale-spin-dir 缩放角度。 */
+@keyframes gy-whale-spin{ from{transform:rotate(calc(0deg * var(--gy-whale-spin-dir, 1)))} to{transform:rotate(calc(360deg * var(--gy-whale-spin-dir, 1)))} }
+body[data-gy-whale="spin"] [class*='_brandMark'] svg{ animation:gy-whale-spin-kf var(--gy-whale-spin-total, 8s) linear infinite; } /* 旋转段必须 linear（匀速）；默认 ease 会先快后慢 */
+@media (prefers-reduced-motion: reduce){ [class*='_brandMark'] svg{ animation:none!important; } }
 /* ⑪ 设置 → 「外观与材质」分区：排版沿用宿主 GeneralSection（h2 + 分组卡片），只用 --dsw-* token */
 .gy-sec{width:100%;min-width:0;height:auto;color:var(--dsw-alias-label-primary);padding:8px 0} /* 块级布局：宿主内容区是满高的 grid，flex 会把剩余高度分给 gap */
 .gy-sec-title{margin:0;font-size:22px;font-weight:500;line-height:28px;letter-spacing:-.01em}
@@ -986,6 +1073,8 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 /* 字号 / 颜色直接定义在 label 上，不靠父容器继承：否则放在 .gy-mat-head（卡片默认 14px / label-primary）里的
    「方向」会比放在 .gy-mat-slider（12px / label-secondary）里的「强度」大一圈 */
 .gy-mat-slider-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+/* 滑块行内的 label 右对齐：grid 首列固定 5.5em，三个「输入框 / 对话框 / 菜单」的右边缘贴齐滑块起点 */
+.gy-mat-slider > .gy-mat-slider-label{text-align:right;white-space:nowrap}
 .gy-mat-desc{min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .gy-mat-head .gy-mat-desc{flex:1 1 240px} /* 只有在 head 行里才横向撑满；单独放卡片里时不要拉伸 */
 .gy-mat-chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
@@ -1005,16 +1094,26 @@ body[data-ds-dark-theme] .gy-mat-chip.gy-mat-active{ --gy-chip-pit: inset 0 1px 
 body:not([data-ds-dark-theme]) .gy-mat-chip.gy-mat-active{ --gy-chip-pit: inset 0 1px 2px rgb(0 0 0 / .2), inset 0 2px 4px rgb(0 0 0 / .1), inset 0 -1px 0 rgb(255 255 255 / .75), inset 1px 0 0 rgb(0 0 0 / .06); }
 /* 滑块：标签 / 滑块 / 读数三栏，自适应换行 */
 .gy-mat-sliders{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:8px 24px}
-.gy-mat-slider{display:grid;grid-template-columns:auto minmax(0, 1fr) auto;align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.gy-mat-slider{display:grid;grid-template-columns:5.5em minmax(0, 1fr) auto;align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 /* 滑块本体 + 左右 ±10 按钮：按钮是 label 的兄弟而不是子元素（嵌在 <label> 里点击会被转给 input） */
 .gy-mat-slider-control{display:flex;align-items:center;gap:6px;min-width:0}
-.gy-mat-slider input[type=range]{flex:1;min-width:0;width:100%;margin:0;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}
+/* 滑轨自绘（原生 range 的未填充段在浅色下是深灰，和面板不协调）：已填充段用 button-info-fill（深浅都是饱和青绿），
+   未填充段浅色改白底、深色保持原生深灰。分段边界 --gy-range-p 由 JSX 按当前值写入；按钮 / 键盘改动同样会更新。 */
+.gy-mat-slider input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;width:100%;height:18px;margin:0;background:transparent;cursor:pointer}
+.gy-mat-slider input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(to right,var(--dsw-alias-button-info-fill) 0 var(--gy-range-p,0%),var(--gy-range-rest,#3b3b3b) var(--gy-range-p,0%) 100%)}
+.gy-mat-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;margin-top:-4px;border-radius:50%;background:var(--dsw-alias-button-info-fill)}
+/* 浅色模式：未填充段为白底（深色维持 #3b3b3b 的原有深灰观感） */
+body:not([data-ds-dark-theme]) .gy-mat-slider input[type=range]{--gy-range-rest:#fff}
 /* 只有图标，无底无边框；hover 仅提亮 */
 .gy-mat-step{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:15px;line-height:1;cursor:pointer;user-select:none}
 .gy-mat-step:hover{color:var(--dsw-alias-label-primary);filter:brightness(1.35)}
 .gy-mat-step:active{filter:brightness(1.6)}
 .gy-mat-step:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}
 .gy-mat-slider output{min-width:3.5em;text-align:right;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}
+.gy-mat-slider-hint{grid-column:1 / -1;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);margin-top:-4px}
+/* 开关行：label 在左、checkbox 在右；checkbox 用 accent-color 跟主题 */
+.gy-mat-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+.gy-mat-toggle input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--dsw-alias-button-info-fill);cursor:pointer}
 /* 配色：标签 + 取色器 + 十六进制文本框 */
 .gy-color-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:10px 24px}
 .gy-color-field{display:grid;grid-template-columns:auto 28px minmax(0, 1fr);align-items:center;gap:10px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);cursor:pointer}
@@ -1039,7 +1138,7 @@ body:not([data-ds-dark-theme]) .gy-mat-chip.gy-mat-active{ --gy-chip-pit: inset 
 .gy-select-option-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gy-select-check{flex:none;color:var(--dsw-alias-state-business-primary)}
 /* 磨砂下弹层跟菜单材质，但不低于 64% 不透明：它是「要读字的菜单」，调得很透时文字会和后面卡片叠在一起 */
-body[data-gy-material="glass"] .gy-select-list{background:oklch(from var(--gy-bg,oklch(24% 0.02 240)) 30% c h / clamp(64%, calc(var(--gy-glass-menu,70) * 1%), 100%));-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
+body[data-gy-material="glass"] .gy-select-list{background:color-mix(in srgb, var(--dsw-menu-surface-fill) clamp(96%, calc(var(--gy-glass-menu,70) * 1.5%), 150%), transparent);-webkit-backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur,16px)) saturate(1.5)}
 .gy-color-locked{opacity:.55;cursor:default}
 .gy-color-note{font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
 /* 顶栏预设切换器：胶囊形触发按钮，色点 + 名称，箭头用宿主同款 chevron */
@@ -1092,8 +1191,12 @@ body[data-gy-material="glass"] .gy-select-list{background:oklch(from var(--gy-bg
         ctx.effect(() => () => {
           window.removeEventListener('storage', onStorage);
           document.body.removeAttribute('data-gy-material');
+          document.body.removeAttribute('data-gy-ambient');
+          document.body.removeAttribute('data-gy-ambient-dir');
+          document.body.removeAttribute('data-gy-whale');
+          const kf = document.getElementById('gy-whale-kf'); if (kf) kf.remove();
           if (document.body.style.getPropertyValue('--gy-glass-owner').trim() === OWNER) {
-            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-panel', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
+            for (const name of ['--gy-glass-owner', '--gy-strength', '--gy-glass-composer', '--gy-glass-dialog', '--gy-glass-menu', '--gy-glass-blur', '--gy-accent', '--gy-accent-light', '--gy-bg']) {
               document.body.style.removeProperty(name);
             }
           }
