@@ -473,7 +473,8 @@ window.__ModuleLoader__.load({
         'material.glass.menu': '菜单',
         'material.blur.desc': '所有磨砂面的背景模糊半径；数值越大后面内容越糊。',
         'material.ambient': '氛围光', 'material.ambient.desc': '画布角落的一抹预设色微光，向对角过渡。方向 = 光斑所在的角；强度 0% 为纯深色，100% 时光斑与底色各占一半。',
-        'material.ambient.dir': '方向', 'material.ambient.tl-br': '左上 → 右下', 'material.ambient.tr-bl': '右上 → 左下', 'material.ambient.bl-tr': '左下 → 右上', 'material.ambient.br-tl': '右下 → 左上',
+        'material.ambient.dir': '方向', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
+        'material.ambient.tl-br.title': '左上 → 右下', 'material.ambient.tr-bl.title': '右上 → 左下', 'material.ambient.bl-tr.title': '左下 → 右上', 'material.ambient.br-tl.title': '右下 → 左上', // chip 显示箭头，title / aria-label 用完整描述
         'material.ambient.strength': '强度',
         'material.stepDown': '减少{label}', 'material.stepUp': '增加{label}',
       },
@@ -493,7 +494,8 @@ window.__ModuleLoader__.load({
         'material.glass.menu': 'Menu',
         'material.blur.desc': 'Background blur for every frosted surface; larger values blur what is behind more strongly.',
         'material.ambient': 'Ambient glow', 'material.ambient.desc': 'A soft glow in the preset color at one corner of the canvas, fading toward the opposite corner. Direction = the glowing corner; 0% strength is solid dark, 100% is half glow / half base.',
-        'material.ambient.dir': 'Direction', 'material.ambient.tl-br': 'Top-left → bottom-right', 'material.ambient.tr-bl': 'Top-right → bottom-left', 'material.ambient.bl-tr': 'Bottom-left → top-right', 'material.ambient.br-tl': 'Bottom-right → top-left',
+        'material.ambient.dir': 'Direction', 'material.ambient.tl-br': '↘', 'material.ambient.tr-bl': '↙', 'material.ambient.bl-tr': '↗', 'material.ambient.br-tl': '↖',
+        'material.ambient.tl-br.title': 'Top-left → bottom-right', 'material.ambient.tr-bl.title': 'Top-right → bottom-left', 'material.ambient.bl-tr.title': 'Bottom-left → top-right', 'material.ambient.br-tl.title': 'Bottom-right → top-left',
         'material.ambient.strength': 'Strength',
         'material.stepDown': 'Decrease {label}', 'material.stepUp': 'Increase {label}',
       },
@@ -700,8 +702,9 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'gy-mat-slider-label' }, t('material.ambient.dir')),
                   h('div', { className: 'gy-mat-chips', role: 'group', 'aria-label': t('material.ambient.dir') },
                     AMBIENT_DIRS.map((dir) => h('button', {
-                      key: dir, type: 'button', className: 'gy-mat-chip' + (glass.ambientDir === dir ? ' gy-mat-active' : ''),
-                      'aria-pressed': glass.ambientDir === dir, onClick: () => setGlass({ ambientDir: dir }),
+                      key: dir, type: 'button', className: 'gy-mat-chip gy-mat-chip-arrow' + (glass.ambientDir === dir ? ' gy-mat-active' : ''),
+                      'aria-pressed': glass.ambientDir === dir, 'aria-label': t('material.ambient.' + dir + '.title'), title: t('material.ambient.' + dir + '.title'),
+                      onClick: () => setGlass({ ambientDir: dir }),
                     }, t('material.ambient.' + dir))))),
                 h('div', { className: 'gy-mat-sliders' }, slider(AMBIENT_STRENGTH_SLIDER, glass.ambientStrength, (v) => setGlass({ ambientStrength: v }))))),
             h('section', { key: 'glass-blur', className: 'gy-sec-group' },
@@ -977,6 +980,7 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
 .gy-mat-desc{min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
 .gy-mat-head .gy-mat-desc{flex:1 1 240px} /* 只有在 head 行里才横向撑满；单独放卡片里时不要拉伸 */
 .gy-mat-chips{display:flex;gap:6px;flex-wrap:wrap;flex:none}
+.gy-mat-chip-arrow{min-width:40px;justify-content:center;text-align:center;font-size:15px;line-height:20px;padding:4px 10px}
 .gy-mat-chip{box-sizing:border-box;padding:4px 12px;border:.5px solid transparent;border-radius:999px;background:var(--dsw-alias-bg-module-platform);font:inherit;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);cursor:pointer}
 @media (hover:hover){.gy-mat-chip:hover:not(.gy-mat-active){background:var(--dsw-alias-interactive-bg-hover)}}
 /* 激活的 chip「陷下去」：复用主题的小控件凹坑阴影（--gy-pit-sm，随阴影强度缩放），文字下沉 1px 增强压入感 */
