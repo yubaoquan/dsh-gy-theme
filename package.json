@@ -34,6 +34,7 @@
     "README.md",
     "README.en.md",
     "CHANGELOG.md",
+    "screenshots.json",
     "LICENSE"
   ],
   "engines": {
