@@ -1,0 +1,16 @@
+package.json
+  h_cfd95617298167 37
+screenshots.json
+  h_cfd95617298167 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3c7dc0effc093bb71b0c67aeb3c34e28a62856e7",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
