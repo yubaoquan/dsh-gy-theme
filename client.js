@@ -882,12 +882,15 @@ body[data-ds-dark-theme]{
 }
 [data-slot="sidebar.session.action"] button:active{box-shadow: var(--gy-lime-press)}
 
-/* ④ 侧栏树（会话 / 工作区 / 搜索结果行）：只有当前会话是凹坑（底色仍用宿主的中性选中灰），
+/* ④ 侧栏树（会话 / 工作区 / 搜索结果行）：只有当前会话是凹坑（底色改回侧栏同色），
    文字与图标用强调色（取 business-primary token，深色青绿 / 浅色橄榄自动切换）；其余行保持宿主原样。
    只限定在侧栏工作区槽位内，不影响文件树等其他 treeitem。 */
 [data-slot="sidebar.workspaces"] [role="treeitem"][aria-selected="true"]{
   color: var(--dsw-alias-state-business-primary)!important;
   box-shadow: var(--gy-pit-sm)!important;
+  /* 宿主给选中行铺的是 14% 强调色（business-primary），青绿叠上去会把这一行提亮，坑反而比周围浅；
+     改回侧栏同色，深浅只由内阴影表达 */
+  background: var(--dsw-specific-sidebar-fill)!important;
 }
 [data-slot="sidebar.workspaces"] [role="treeitem"][aria-selected="true"] [class*='_title']{
   color: var(--dsw-alias-state-business-primary)!important;

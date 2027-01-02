@@ -2,6 +2,12 @@
 
 本文件记录每个发布版本中用户可感知的变化，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.2.1] - 2027-01-02
+
+### 修复
+- 侧栏当前会话行的凹坑底色比周围浅：宿主给选中行铺的是 14% 强调色，叠在侧栏上会把这一行提亮，看起来像「带暗边的浅块」而不是凹坑；改回侧栏同色，深浅只由内阴影表达
+- 新增 `screenshots.json` 声明 6 张预览图，插件市场不再因 README 抽取而只显示 3 张
+
 ## [1.2.0] - 2026-12-31
 
 ### 新增
@@ -37,6 +43,7 @@
 ### 修复
 - 配色显示与 OKLCH 转换、锁定态色块；合并磨砂设置卡片
 
+[1.2.1]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.1.0...v1.1.1
