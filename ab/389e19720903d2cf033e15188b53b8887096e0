@@ -1,0 +1,14 @@
+.agents/skills/dsh-theme-debug/SKILL.md
+  h_cfd95617298167 1-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab389e19720903d2cf033e15188b53b8887096e0",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
