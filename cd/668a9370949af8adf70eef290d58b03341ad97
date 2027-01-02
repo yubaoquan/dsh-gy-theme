@@ -1,0 +1,18 @@
+CHANGELOG.md
+  h_cfd95617298167 5-10,46,51
+client.js
+  h_cfd95617298167 885,891-893
+package.json
+  h_cfd95617298167 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd668a9370949af8adf70eef290d58b03341ad97",
+  "prompts": {},
+  "humans": {
+    "h_cfd95617298167": {
+      "author": "chenfu <chenfu@tsign.cn>"
+    }
+  }
+}
