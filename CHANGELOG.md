@@ -2,6 +2,12 @@
 
 本文件记录每个发布版本中用户可感知的变化，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.2.2] - 2027-01-02
+
+### 修复
+- 顶部面板按钮行（插件 / 插件市场 / 自动化任务…）的当前页凹坑：与 1.2.1 的会话行同一问题，当时只改了会话行、漏了这一处；现在两处凹坑都改回侧栏同色，深浅只由内阴影表达
+- 顶栏「≡」弹出的会话面板（环境 / 自动电脑操作）磨砂下仍是实色：它不走宿主的菜单材质层，改为跟随「对话框」的透明度与模糊
+
 ## [1.2.1] - 2027-01-02
 
 ### 修复
@@ -43,6 +49,7 @@
 ### 修复
 - 配色显示与 OKLCH 转换、锁定态色块；合并磨砂设置卡片
 
+[1.2.2]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/yubaoquan/dsh-gy-theme/compare/v1.1.1...v1.1.2

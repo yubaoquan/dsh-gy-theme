@@ -902,6 +902,8 @@ button[class*='_panelRow'][aria-current="page"],
 button[class*='_panelRow'][aria-expanded="true"]{
   color: var(--dsw-alias-state-business-primary)!important;
   box-shadow: var(--gy-pit-sm)!important;
+  /* 同 ④：宿主给当前页铺的是强调色调出的浅底，会把坑提亮；改回侧栏同色，深浅只由内阴影表达 */
+  background: var(--dsw-specific-sidebar-fill)!important;
 }
 button[class*='_panelRow'][aria-current="page"] *,
 button[class*='_panelRow'][aria-expanded="true"] *{
@@ -1098,6 +1100,13 @@ body[data-gy-material="glass"] [class*='_material']{ /* 宿主菜单（上下文
   --gy-menu-solid:oklch(from var(--dsw-menu-surface-fill) l c h / 1);
   background:color-mix(in srgb, var(--gy-menu-solid) calc(var(--gy-glass-menu, 70) * 1%), transparent);
   -webkit-backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5);backdrop-filter:blur(var(--gy-glass-blur-menu, 5px)) saturate(1.5);
+}
+/* 顶栏「≡」弹出的会话面板（环境 / 自动电脑操作）：宿主是 aside[data-session-panel]，实色 bg-layer 且无
+   backdrop-filter，不走 MenuSurface 也不走菜单 token，透明度 / 模糊滑块都管不到它。纳入对话框那一组：
+   底色按「对话框」透明度取 --gy-solid-layer-2，模糊跟随对话框；data-session-panel 是宿主的稳定属性，不绑定哈希类名。 */
+body[data-gy-material="glass"] aside[data-session-panel]{
+  background-color:color-mix(in srgb, var(--gy-solid-layer-2) calc(var(--gy-glass-dialog, 86) * 1%), transparent)!important;
+  -webkit-backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.2);backdrop-filter:blur(var(--gy-glass-blur-dialog, 5px)) saturate(1.2);
 }
 
 /* ⑬ 左上角鲸鱼动效（SidebarRoot .brandMark 里的 FishLogo svg，中间套了一层无 class 的 div，用后代选择器）。
